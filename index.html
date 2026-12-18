@@ -31,8 +31,8 @@
                             success: '#10b981',
                             danger: '#ef4444',
                             warning: '#f59e0b',
-                            boardLight: '#e2e8f0',
-                            boardDark: '#334155',
+                            boardLight: '#f0d9b5',
+                            boardDark: '#b58863',
                             boardSelected: '#2563eb',
                             boardHint: '#10b981',
                             boardCapture: '#ef4444',
@@ -73,13 +73,13 @@
             align-items: center;
             justify-content: center;
             cursor: pointer;
-            transition: transform 0.12s ease;
+            transition: transform 0.1s ease;
         }
         .piece:active {
             transform: scale(0.92);
         }
         .piece-white {
-            background-color: #f8fafc;
+            background-color: #ffffff;
             border: 3px solid #334155;
             color: #0f172a;
         }
@@ -119,7 +119,7 @@
                 </div>
                 <div>
                     <h1 class="font-extrabold text-lg leading-tight tracking-tight text-slate-900">Dames en Ligne</h1>
-                    <p class="text-xs font-medium text-slate-500">Règles françaises 10×10 • Multijoueur</p>
+                    <p class="text-xs font-medium text-slate-500">Règles françaises 10×10 • Salons en temps réel</p>
                 </div>
             </div>
 
@@ -130,7 +130,7 @@
                     <span id="headerPseudo">Joueur</span>
                 </div>
                 <button id="logoutBtn" class="px-3 py-1.5 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-800 text-sm font-semibold transition-colors cursor-pointer">
-                    <i class="fa-solid fa-right-from-bracket mr-1"></i>Quitter
+                    <i class="fa-solid fa-right-from-bracket mr-1"></i>Changer
                 </button>
             </div>
         </div>
@@ -145,8 +145,8 @@
                 <div class="w-16 h-16 mx-auto mb-4 rounded-xl bg-slate-900 text-white flex items-center justify-center text-3xl">
                     <i class="fa-solid fa-crown"></i>
                 </div>
-                <h2 class="text-2xl font-extrabold text-slate-900">Rejoindre le salon</h2>
-                <p class="text-sm text-slate-500 mt-1">Choisissez un pseudo pour voir les joueurs connectés et lancer une partie.</p>
+                <h2 class="text-2xl font-extrabold text-slate-900">Entrer dans les salons</h2>
+                <p class="text-sm text-slate-500 mt-1">Choisissez un pseudo pour voir les lobbies existants ou créer le vôtre.</p>
             </div>
 
             <form id="loginForm" class="space-y-4">
@@ -166,47 +166,79 @@
                     id="loginBtn"
                     class="w-full py-3 rounded-lg bg-flat-primary hover:bg-flat-primaryDark text-white font-bold text-base transition-colors cursor-pointer"
                 >
-                    <i class="fa-solid fa-play mr-2"></i>Entrer dans le Lobby
+                    <i class="fa-solid fa-door-open mr-2"></i>Accéder aux lobbies
                 </button>
             </form>
 
             <div id="authError" class="hidden mt-4 p-3 rounded-lg bg-red-100 border-2 border-red-300 text-red-800 text-sm font-medium"></div>
         </section>
 
-        <!-- 2. ÉCRAN LOBBY -->
-        <section id="lobbyView" class="hidden w-full max-w-5xl grid grid-cols-1 lg:grid-cols-2 gap-6">
-            <!-- Colonne Joueurs connectés -->
-            <div class="bg-white border-2 border-slate-300 rounded-xl overflow-hidden flex flex-col">
-                <div class="px-5 py-4 border-b-2 border-slate-200 flex items-center justify-between bg-slate-50">
-                    <h2 class="font-bold text-lg text-slate-900 flex items-center gap-2">
-                        <i class="fa-solid fa-users text-flat-primary"></i>
-                        Joueurs connectés
-                    </h2>
-                    <span id="playersCount" class="px-2.5 py-0.5 rounded-full bg-slate-900 text-white text-xs font-bold">0</span>
-                </div>
-                <div id="playersList" class="p-4 space-y-2.5 max-h-96 overflow-y-auto">
-                    <p class="text-sm text-slate-500 text-center py-6">Chargement des joueurs...</p>
-                </div>
+        <!-- 2. ÉCRAN LISTE DES LOBBIES (SALONS) -->
+        <section id="lobbyView" class="hidden w-full max-w-4xl space-y-6">
+            <!-- Barre de création de lobby -->
+            <div class="bg-white border-2 border-slate-300 rounded-xl p-5">
+                <h2 class="text-lg font-extrabold text-slate-900 mb-3 flex items-center gap-2">
+                    <i class="fa-solid fa-plus-circle text-flat-success"></i>
+                    Créer un nouveau lobby
+                </h2>
+                <form id="createLobbyForm" class="flex flex-col sm:flex-row gap-3">
+                    <input
+                        type="text"
+                        id="lobbyNameInput"
+                        maxlength="28"
+                        placeholder="Nom du salon (optionnel, ex: Salon des pros)"
+                        class="flex-1 px-4 py-2.5 rounded-lg bg-slate-50 border-2 border-slate-300 text-slate-900 font-medium focus:outline-none focus:border-flat-primary"
+                    >
+                    <button
+                        type="submit"
+                        id="createLobbyBtn"
+                        class="px-5 py-2.5 rounded-lg bg-flat-success hover:bg-emerald-600 text-white font-bold text-sm transition-colors cursor-pointer whitespace-nowrap"
+                    >
+                        <i class="fa-solid fa-plus mr-1.5"></i>Créer un lobby
+                    </button>
+                </form>
             </div>
 
-            <!-- Colonne Parties ouvertes -->
-            <div class="bg-white border-2 border-slate-300 rounded-xl overflow-hidden flex flex-col">
-                <div class="px-5 py-4 border-b-2 border-slate-200 flex items-center justify-between bg-slate-50">
-                    <h2 class="font-bold text-lg text-slate-900 flex items-center gap-2">
-                        <i class="fa-solid fa-chess-board text-flat-success"></i>
-                        Parties disponibles
-                    </h2>
-                    <button id="createGameBtn" class="px-3.5 py-1.5 rounded-lg bg-flat-success hover:bg-emerald-600 text-white text-sm font-bold transition-colors cursor-pointer">
-                        <i class="fa-solid fa-plus mr-1"></i>Créer une partie
+            <!-- Liste des lobbies en temps réel -->
+            <div class="bg-white border-2 border-slate-300 rounded-xl overflow-hidden">
+                <div class="px-5 py-4 border-b-2 border-slate-200 bg-slate-50 flex flex-wrap items-center justify-between gap-3">
+                    <div class="flex items-center gap-2.5">
+                        <h2 class="font-extrabold text-lg text-slate-900 flex items-center gap-2">
+                            <i class="fa-solid fa-list text-flat-primary"></i>
+                            Lobbies disponibles
+                        </h2>
+                        <span id="lobbiesCount" class="px-2.5 py-0.5 rounded-full bg-slate-900 text-white text-xs font-bold">0</span>
+                    </div>
+                    <button id="refreshLobbiesBtn" class="px-3 py-1.5 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs font-bold transition-colors cursor-pointer">
+                        <i class="fa-solid fa-rotate mr-1"></i>Rafraîchir
                     </button>
                 </div>
-                <div id="gamesList" class="p-4 space-y-2.5 max-h-96 overflow-y-auto">
-                    <p class="text-sm text-slate-500 text-center py-6">Aucune partie en attente.</p>
+
+                <div id="lobbyError" class="hidden m-4 p-3 rounded-lg bg-red-100 border-2 border-red-300 text-red-800 text-sm font-medium"></div>
+
+                <div id="lobbiesList" class="p-4 space-y-3 min-h-[160px]">
+                    <p class="text-sm text-slate-500 text-center py-8">Chargement des lobbies en cours...</p>
                 </div>
             </div>
         </section>
 
-        <!-- 3. ÉCRAN DE JEU (PLATEAU 10x10) -->
+        <!-- 3. ÉCRAN D'ATTENTE DANS UN LOBBY (CRÉATEUR) -->
+        <section id="waitingView" class="hidden w-full max-w-md bg-white border-2 border-slate-300 rounded-xl p-6 sm:p-8 text-center">
+            <div class="w-16 h-16 mx-auto mb-4 rounded-xl bg-amber-100 border-2 border-amber-400 text-amber-700 flex items-center justify-center text-2xl">
+                <i class="fa-solid fa-hourglass-half"></i>
+            </div>
+            <h2 id="waitingLobbyTitle" class="text-xl font-extrabold text-slate-900">Salon en attente</h2>
+            <p class="text-sm text-slate-500 mt-1">Joueurs dans le salon : <span class="font-bold text-slate-900">1 / 2</span></p>
+            <div class="my-6 p-4 rounded-lg bg-slate-50 border-2 border-slate-200 text-sm font-semibold text-slate-700">
+                <i class="fa-solid fa-circle-notch fa-spin text-flat-primary mr-2"></i>
+                En attente qu'un deuxième joueur rejoigne le lobby...
+            </div>
+            <button id="cancelLobbyBtn" class="w-full py-2.5 rounded-lg bg-flat-danger hover:bg-red-600 text-white font-bold text-sm transition-colors cursor-pointer">
+                <i class="fa-solid fa-xmark mr-1.5"></i>Annuler / Quitter le lobby
+            </button>
+        </section>
+
+        <!-- 4. ÉCRAN DE JEU (PLATEAU 10x10) -->
         <section id="gameView" class="hidden w-full max-w-5xl flex flex-col lg:flex-row items-center lg:items-start justify-center gap-6">
             <!-- Plateau -->
             <div class="w-full max-w-[600px] flex flex-col items-center">
@@ -215,12 +247,18 @@
 
             <!-- Panneau latéral infos partie -->
             <div class="w-full lg:w-80 bg-white border-2 border-slate-300 rounded-xl p-5 flex flex-col gap-4">
-                <!-- Statut du tour -->
-                <div id="turnBanner" class="p-3.5 rounded-lg text-center font-extrabold text-sm uppercase tracking-wide border-2 border-slate-900 bg-slate-100 text-slate-900">
-                    En attente...
+                <!-- Nom du salon -->
+                <div class="text-center border-b-2 border-slate-200 pb-3">
+                    <p class="text-xs font-bold text-slate-400 uppercase tracking-wider">Salon</p>
+                    <p id="gameLobbyName" class="text-base font-extrabold text-slate-900 truncate">...</p>
                 </div>
 
-                <!-- Joueurs -->
+                <!-- Statut du tour -->
+                <div id="turnBanner" class="p-3.5 rounded-lg text-center font-extrabold text-sm uppercase tracking-wide border-2 border-slate-900 bg-slate-100 text-slate-900">
+                    En cours...
+                </div>
+
+                <!-- Joueurs & Compteurs -->
                 <div class="space-y-2.5">
                     <div id="cardWhite" class="flex items-center justify-between p-3 rounded-lg border-2 border-slate-200 bg-slate-50">
                         <div class="flex items-center gap-2.5">
@@ -230,7 +268,7 @@
                                 <p id="whiteName" class="text-sm font-bold text-slate-900">...</p>
                             </div>
                         </div>
-                        <span id="whiteCount" class="px-2 py-0.5 rounded bg-slate-900 text-white text-xs font-bold">20</span>
+                        <span id="whiteCount" class="px-2.5 py-0.5 rounded bg-slate-900 text-white text-xs font-bold">20</span>
                     </div>
 
                     <div id="cardBlack" class="flex items-center justify-between p-3 rounded-lg border-2 border-slate-200 bg-slate-50">
@@ -238,14 +276,14 @@
                             <span class="w-5 h-5 rounded-full bg-slate-900 border-2 border-slate-500"></span>
                             <div>
                                 <p class="text-xs font-bold text-slate-500 uppercase">Noirs</p>
-                                <p id="blackName" class="text-sm font-bold text-slate-900">En attente...</p>
+                                <p id="blackName" class="text-sm font-bold text-slate-900">...</p>
                             </div>
                         </div>
-                        <span id="blackCount" class="px-2 py-0.5 rounded bg-slate-900 text-white text-xs font-bold">20</span>
+                        <span id="blackCount" class="px-2.5 py-0.5 rounded bg-slate-900 text-white text-xs font-bold">20</span>
                     </div>
                 </div>
 
-                <!-- Info capture obligatoire / enchaînement -->
+                <!-- Indice prise obligatoire / rafle -->
                 <div id="moveHintBox" class="hidden p-3 rounded-lg bg-amber-100 border-2 border-amber-400 text-amber-900 text-xs font-bold text-center"></div>
 
                 <!-- Actions -->
@@ -254,7 +292,7 @@
                         <i class="fa-solid fa-rotate-right mr-1.5"></i>Rejouer
                     </button>
                     <button id="leaveGameBtn" class="w-full py-2.5 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold text-sm transition-colors cursor-pointer">
-                        <i class="fa-solid fa-arrow-left mr-1.5"></i>Quitter vers le lobby
+                        <i class="fa-solid fa-arrow-left mr-1.5"></i>Quitter vers les lobbies
                     </button>
                 </div>
             </div>
@@ -262,60 +300,52 @@
 
     </main>
 
-    <!-- Modale de message (jamais d'alert/confirm) -->
+    <!-- Notification toast (aucun alert/confirm) -->
     <div id="toast" class="fixed bottom-5 right-5 z-50 hidden px-4 py-3 rounded-lg bg-slate-900 text-white text-sm font-semibold border-2 border-slate-700"></div>
-
-    <!-- Modale Défi reçu -->
-    <div id="inviteModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 p-4">
-        <div class="w-full max-w-sm bg-white border-2 border-slate-900 rounded-xl p-6 text-center">
-            <div class="w-12 h-12 mx-auto mb-3 rounded-lg bg-flat-primary text-white flex items-center justify-center text-xl">
-                <i class="fa-solid fa-bolt"></i>
-            </div>
-            <h3 class="text-lg font-extrabold text-slate-900">Défi reçu !</h3>
-            <p id="inviteText" class="text-sm text-slate-600 mt-1 mb-5"></p>
-            <div class="flex gap-3">
-                <button id="declineInviteBtn" class="flex-1 py-2.5 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold text-sm cursor-pointer">Refuser</button>
-                <button id="acceptInviteBtn" class="flex-1 py-2.5 rounded-lg bg-flat-success hover:bg-emerald-600 text-white font-bold text-sm cursor-pointer">Accepter</button>
-            </div>
-        </div>
-    </div>
 
     <!-- ==================== SCRIPT FIREBASE & LOGIQUE ==================== -->
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
         import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-        import { getFirestore, doc, setDoc, getDoc, updateDoc, deleteDoc, collection, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+        import { getFirestore, doc, setDoc, getDoc, getDocs, updateDoc, deleteDoc, collection, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
         // ---- Configuration Firebase fournie par l'environnement ----
         const appId = typeof __app_id !== 'undefined' ? __app_id : 'dames-10x10-default';
-        const firebaseConfig = JSON.parse(__firebase_config);
+        const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : null;
 
-        const app = initializeApp(firebaseConfig);
-        const auth = getAuth(app);
-        const db = getFirestore(app);
+        let app, auth, db;
+        if (firebaseConfig) {
+            app = initializeApp(firebaseConfig);
+            auth = getAuth(app);
+            db = getFirestore(app);
+        }
 
         // ---- État global ----
         let currentUser = null;
         let currentPseudo = '';
-        let currentGameId = null;
-        let currentGameData = null;
-        let unsubPlayers = null;
-        let unsubGames = null;
-        let unsubActiveGame = null;
-        let pendingInviteGameId = null;
+        let currentLobbyId = null;
+        let currentLobbyData = null;
+        let unsubLobbies = null;
+        let unsubActiveLobby = null;
 
         // État local de sélection du plateau
-        let selectedCell = null; // { r, c }
-        let validMoves = [];     // Liste des coups valides pour la pièce sélectionnée
-        let forcedChainCell = null; // Si prise multiple en cours: { r, c }
+        let selectedCell = null;     // { r, c }
+        let validMoves = [];         // Coups valides pour la pièce sélectionnée
+        let forcedChainCell = null;  // Si rafle en cours: { r, c }
 
         // ---- Références DOM ----
         const loginView = document.getElementById('loginView');
         const lobbyView = document.getElementById('lobbyView');
+        const waitingView = document.getElementById('waitingView');
         const gameView = document.getElementById('gameView');
         const headerUser = document.getElementById('headerUser');
         const headerPseudo = document.getElementById('headerPseudo');
         const authError = document.getElementById('authError');
+        const lobbyError = document.getElementById('lobbyError');
+
+        // ---- Chemins Firestore stricts ----
+        const lobbiesCol = () => collection(db, 'artifacts', appId, 'public', 'data', 'lobbies');
+        const lobbyDoc = (id) => doc(db, 'artifacts', appId, 'public', 'data', 'lobbies', id);
 
         // ---- Notifications non-bloquantes ----
         function showToast(msg) {
@@ -325,8 +355,34 @@
             setTimeout(() => toast.classList.add('hidden'), 3000);
         }
 
+        function escapeHtml(str) {
+            return String(str).replace(/[&<>"']/g, s => ({
+                '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+            }[s]));
+        }
+
+        // ---- Navigation entre écrans ----
+        function showScreen(screen) {
+            loginView.classList.add('hidden');
+            lobbyView.classList.add('hidden');
+            waitingView.classList.add('hidden');
+            gameView.classList.add('hidden');
+
+            if (screen === 'login') {
+                loginView.classList.remove('hidden');
+                headerUser.classList.add('hidden');
+                headerUser.classList.remove('flex');
+            } else {
+                headerUser.classList.remove('hidden');
+                headerUser.classList.add('flex');
+                if (screen === 'lobby') lobbyView.classList.remove('hidden');
+                if (screen === 'waiting') waitingView.classList.remove('hidden');
+                if (screen === 'game') gameView.classList.remove('hidden');
+            }
+        }
+
         // ---- Utilitaires de plateau 10x10 ----
-        // Valeurs: 0 = vide, 1 = pion blanc, 2 = dame blanche, 3 = pion noir, 4 = dame noire
+        // 0 = vide, 1 = pion blanc, 2 = dame blanche, 3 = pion noir, 4 = dame noire
         function createInitialBoard() {
             const board = Array.from({ length: 10 }, () => Array(10).fill(0));
             for (let r = 0; r < 10; r++) {
@@ -353,7 +409,6 @@
             return r >= 0 && r < 10 && c >= 0 && c < 10;
         }
 
-        // Calcule toutes les prises possibles pour une pièce à (r, c)
         function getCapturesForPiece(board, r, c, color) {
             const val = board[r][c];
             if (!belongsToPlayer(val, color)) return [];
@@ -361,7 +416,6 @@
             const dirs = [[-1, -1], [-1, 1], [1, -1], [1, 1]];
 
             if (!isKing(val)) {
-                // Pion : prise en avant et en arrière (règles françaises)
                 for (const [dr, dc] of dirs) {
                     const mr = r + dr, mc = c + dc;
                     const jr = r + dr * 2, jc = c + dc * 2;
@@ -370,7 +424,6 @@
                     }
                 }
             } else {
-                // Dame : prise longue portée en diagonale
                 for (const [dr, dc] of dirs) {
                     let step = 1;
                     let enemy = null;
@@ -395,7 +448,6 @@
             return captures;
         }
 
-        // Calcule tous les déplacements simples pour une pièce à (r, c)
         function getSimpleMovesForPiece(board, r, c, color) {
             const val = board[r][c];
             if (!belongsToPlayer(val, color)) return [];
@@ -425,7 +477,6 @@
             return moves;
         }
 
-        // Retourne les coups légaux du joueur (avec règle de prise obligatoire)
         function getAllLegalMoves(board, color, chainCell = null) {
             if (chainCell) {
                 return getCapturesForPiece(board, chainCell.r, chainCell.c, color);
@@ -454,39 +505,21 @@
             return { white, black };
         }
 
-        // ---- Navigation entre écrans ----
-        function showScreen(screen) {
-            loginView.classList.add('hidden');
-            lobbyView.classList.add('hidden');
-            gameView.classList.add('hidden');
-            if (screen === 'login') {
-                loginView.classList.remove('hidden');
-                headerUser.classList.add('hidden');
-                headerUser.classList.remove('flex');
-            } else if (screen === 'lobby') {
-                lobbyView.classList.remove('hidden');
-                headerUser.classList.remove('hidden');
-                headerUser.classList.add('flex');
-            } else if (screen === 'game') {
-                gameView.classList.remove('hidden');
-                headerUser.classList.remove('hidden');
-                headerUser.classList.add('flex');
-            }
-        }
-
-        // ---- Chemins Firestore stricts ----
-        const playersCol = () => collection(db, 'artifacts', appId, 'public', 'data', 'players');
-        const playerDoc = (uid) => doc(db, 'artifacts', appId, 'public', 'data', 'players', uid);
-        const gamesCol = () => collection(db, 'artifacts', appId, 'public', 'data', 'games');
-        const gameDoc = (gid) => doc(db, 'artifacts', appId, 'public', 'data', 'games', gid);
-
-        // ---- Connexion rapide ----
+        // ---- 1. CONNEXION RAPIDE ----
         document.getElementById('loginForm').addEventListener('submit', async (e) => {
             e.preventDefault();
             const pseudo = document.getElementById('pseudoInput').value.trim();
             if (!pseudo) return;
             authError.classList.add('hidden');
-            document.getElementById('loginBtn').disabled = true;
+
+            if (!firebaseConfig || !auth || !db) {
+                authError.textContent = "Configuration Firebase introuvable dans cet environnement.";
+                authError.classList.remove('hidden');
+                return;
+            }
+
+            const btn = document.getElementById('loginBtn');
+            btn.disabled = true;
 
             try {
                 if (!auth.currentUser) {
@@ -500,277 +533,233 @@
                 currentPseudo = pseudo;
                 headerPseudo.textContent = pseudo;
 
-                await setDoc(playerDoc(currentUser.uid), {
-                    uid: currentUser.uid,
-                    pseudo: currentPseudo,
-                    status: 'online',
-                    currentGameId: null,
-                    inviteGameId: null,
-                    inviteFrom: null,
-                    lastSeen: Date.now()
-                });
-
-                subscribeLobby();
+                subscribeLobbies();
                 showScreen('lobby');
-                showToast(`Bienvenue ${currentPseudo} !`);
+                showToast(`Connecté en tant que ${pseudo}`);
             } catch (err) {
-                console.error(err);
+                console.error("Erreur d'authentification:", err);
                 authError.textContent = "Erreur de connexion : " + err.message;
                 authError.classList.remove('hidden');
             } finally {
-                document.getElementById('loginBtn').disabled = false;
+                btn.disabled = false;
             }
         });
 
-        // ---- Déconnexion ----
         document.getElementById('logoutBtn').addEventListener('click', async () => {
-            if (!currentUser) return;
-            try {
-                if (currentGameId) await leaveCurrentGame();
-                await deleteDoc(playerDoc(currentUser.uid));
-            } catch (e) { console.error(e); }
-            if (unsubPlayers) unsubPlayers();
-            if (unsubGames) unsubGames();
-            if (unsubActiveGame) unsubActiveGame();
-            currentGameId = null;
-            currentGameData = null;
+            if (currentLobbyId) await leaveCurrentLobby(true);
+            if (unsubLobbies) { unsubLobbies(); unsubLobbies = null; }
+            currentPseudo = '';
             showScreen('login');
         });
 
-        // ---- Écoute du Lobby (Joueurs & Parties) ----
-        function subscribeLobby() {
+        // ---- 2. LISTE DES LOBBIES EN TEMPS RÉEL ----
+        function subscribeLobbies() {
             if (!currentUser) return;
+            if (unsubLobbies) unsubLobbies();
+            lobbyError.classList.add('hidden');
 
-            // Liste des joueurs connectés
-            unsubPlayers = onSnapshot(playersCol(), (snapshot) => {
-                const players = [];
-                snapshot.forEach(d => players.push(d.data()));
-                renderPlayersList(players);
-
-                // Vérifie si j'ai reçu une invitation
-                const me = players.find(p => p.uid === currentUser.uid);
-                if (me && me.inviteGameId && !currentGameId) {
-                    pendingInviteGameId = me.inviteGameId;
-                    document.getElementById('inviteText').textContent = `${me.inviteFrom || 'Un joueur'} vous défie aux dames !`;
-                    document.getElementById('inviteModal').classList.remove('hidden');
-                    document.getElementById('inviteModal').classList.add('flex');
-                }
-            }, (err) => console.error("Erreur players:", err));
-
-            // Liste des parties ouvertes
-            unsubGames = onSnapshot(gamesCol(), (snapshot) => {
-                const games = [];
-                snapshot.forEach(d => games.push({ id: d.id, ...d.data() }));
-                renderGamesList(games);
-            }, (err) => console.error("Erreur games:", err));
+            unsubLobbies = onSnapshot(lobbiesCol(), (snapshot) => {
+                const lobbies = [];
+                snapshot.forEach(d => lobbies.push({ id: d.id, ...d.data() }));
+                renderLobbiesList(lobbies);
+            }, (err) => {
+                console.error("Erreur écoute lobbies:", err);
+                lobbyError.textContent = "Impossible de charger les lobbies en temps réel : " + err.message;
+                lobbyError.classList.remove('hidden');
+            });
         }
 
-        function renderPlayersList(players) {
-            const container = document.getElementById('playersList');
-            document.getElementById('playersCount').textContent = players.length;
+        // Bouton Rafraîchir de secours
+        document.getElementById('refreshLobbiesBtn').addEventListener('click', async () => {
+            if (!currentUser) return;
+            try {
+                const snap = await getDocs(lobbiesCol());
+                const lobbies = [];
+                snap.forEach(d => lobbies.push({ id: d.id, ...d.data() }));
+                renderLobbiesList(lobbies);
+                showToast("Liste des lobbies rafraîchie !");
+            } catch (err) {
+                console.error(err);
+                showToast("Erreur lors du rafraîchissement.");
+            }
+        });
 
-            if (players.length === 0) {
-                container.innerHTML = '<p class="text-sm text-slate-500 text-center py-6">Aucun joueur connecté.</p>';
+        function renderLobbiesList(lobbies) {
+            const container = document.getElementById('lobbiesList');
+            document.getElementById('lobbiesCount').textContent = lobbies.length;
+
+            if (lobbies.length === 0) {
+                container.innerHTML = `
+                    <div class="text-center py-8">
+                        <p class="text-sm font-semibold text-slate-600">Aucun lobby ouvert pour le moment.</p>
+                        <p class="text-xs text-slate-400 mt-1">Créez le premier salon ci-dessus !</p>
+                    </div>
+                `;
                 return;
             }
 
-            // Trier : moi en premier, puis en ligne, puis en partie
-            players.sort((a, b) => (a.uid === currentUser.uid ? -1 : b.uid === currentUser.uid ? 1 : a.pseudo.localeCompare(b.pseudo)));
+            // Trier en mémoire : "waiting" en premier, puis les plus récents
+            lobbies.sort((a, b) => {
+                if (a.status === 'waiting' && b.status !== 'waiting') return -1;
+                if (a.status !== 'waiting' && b.status === 'waiting') return 1;
+                return (b.createdAt || 0) - (a.createdAt || 0);
+            });
 
-            container.innerHTML = players.map(p => {
-                const isMe = p.uid === currentUser.uid;
-                const isPlaying = p.status === 'playing';
+            container.innerHTML = lobbies.map(l => {
+                const isWaiting = l.status === 'waiting';
+                const playerCount = l.blackUid ? 2 : 1;
+                const isMine = l.whiteUid === currentUser.uid;
+                const badgeClass = isWaiting
+                    ? 'bg-emerald-100 text-emerald-800 border-emerald-300'
+                    : 'bg-amber-100 text-amber-800 border-amber-300';
+                const badgeText = isWaiting ? 'En attente' : (l.status === 'finished' ? 'Terminée' : 'En cours');
+
                 return `
-                    <div class="flex items-center justify-between p-3 rounded-lg border-2 ${isMe ? 'border-flat-primary bg-blue-50' : 'border-slate-200 bg-slate-50'}">
-                        <div class="flex items-center gap-3">
-                            <span class="w-3 h-3 rounded-full ${isPlaying ? 'bg-flat-warning' : 'bg-flat-success'}"></span>
-                            <div>
-                                <p class="text-sm font-bold text-slate-900">${escapeHtml(p.pseudo)} ${isMe ? '<span class="text-xs text-flat-primary">(Vous)</span>' : ''}</p>
-                                <p class="text-xs font-medium text-slate-500">${isPlaying ? 'En partie' : 'En ligne'}</p>
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-lg border-2 ${isMine ? 'border-flat-primary bg-blue-50' : 'border-slate-200 bg-slate-50'}">
+                        <div class="space-y-1">
+                            <div class="flex items-center gap-2 flex-wrap">
+                                <span class="font-extrabold text-base text-slate-900">${escapeHtml(l.name || 'Salon de ' + l.whiteName)}</span>
+                                <span class="px-2 py-0.5 rounded text-xs font-bold border ${badgeClass}">${badgeText}</span>
                             </div>
+                            <p class="text-xs font-medium text-slate-500">
+                                <i class="fa-solid fa-user mr-1"></i>Créé par <strong class="text-slate-700">${escapeHtml(l.whiteName)}</strong>
+                                &nbsp;•&nbsp;
+                                <i class="fa-solid fa-users mr-1"></i><strong class="text-slate-700">${playerCount}/2</strong> joueurs
+                            </p>
                         </div>
-                        ${!isMe && !isPlaying ? `
-                            <button data-challenge="${p.uid}" data-name="${escapeHtml(p.pseudo)}" class="challenge-btn px-3 py-1.5 rounded-lg bg-flat-primary hover:bg-flat-primaryDark text-white text-xs font-bold transition-colors cursor-pointer">
-                                Défier
-                            </button>
-                        ` : ''}
+                        <div class="flex items-center gap-2">
+                            ${isWaiting && !isMine ? `
+                                <button data-join="${l.id}" class="join-lobby-btn px-4 py-2 rounded-lg bg-flat-primary hover:bg-flat-primaryDark text-white text-sm font-bold transition-colors cursor-pointer">
+                                    Rejoindre
+                                </button>
+                            ` : isMine && isWaiting ? `
+                                <button data-reopen="${l.id}" class="reopen-lobby-btn px-4 py-2 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-800 text-sm font-bold transition-colors cursor-pointer">
+                                    Ouvrir
+                                </button>
+                            ` : `
+                                <span class="px-3 py-1.5 rounded-lg bg-slate-200 text-slate-500 text-xs font-bold">Complet</span>
+                            `}
+                        </div>
                     </div>
                 `;
             }).join('');
 
-            container.querySelectorAll('.challenge-btn').forEach(btn => {
-                btn.addEventListener('click', () => challengePlayer(btn.dataset.challenge, btn.dataset.name));
+            container.querySelectorAll('.join-lobby-btn').forEach(btn => {
+                btn.addEventListener('click', () => joinLobby(btn.dataset.join));
+            });
+            container.querySelectorAll('.reopen-lobby-btn').forEach(btn => {
+                btn.addEventListener('click', () => enterLobby(btn.dataset.reopen));
             });
         }
 
-        function renderGamesList(games) {
-            const container = document.getElementById('gamesList');
-            const waitingGames = games.filter(g => g.status === 'waiting');
-
-            if (waitingGames.length === 0) {
-                container.innerHTML = '<p class="text-sm text-slate-500 text-center py-6">Aucune partie en attente. Créez-en une !</p>';
-                return;
-            }
-
-            container.innerHTML = waitingGames.map(g => {
-                const isMine = g.whiteUid === currentUser.uid;
-                return `
-                    <div class="flex items-center justify-between p-3 rounded-lg border-2 border-slate-200 bg-slate-50">
-                        <div>
-                            <p class="text-sm font-bold text-slate-900">Partie de ${escapeHtml(g.whiteName)}</p>
-                            <p class="text-xs font-medium text-slate-500">En attente d'un adversaire...</p>
-                        </div>
-                        ${!isMine ? `
-                            <button data-join="${g.id}" class="join-btn px-3.5 py-1.5 rounded-lg bg-flat-success hover:bg-emerald-600 text-white text-xs font-bold transition-colors cursor-pointer">
-                                Rejoindre
-                            </button>
-                        ` : `<span class="text-xs font-bold text-flat-primary">Votre partie</span>`}
-                    </div>
-                `;
-            }).join('');
-
-            container.querySelectorAll('.join-btn').forEach(btn => {
-                btn.addEventListener('click', () => joinGame(btn.dataset.join));
-            });
-        }
-
-        // ---- Créer une partie / Défier un joueur ----
-        async function createNewGame(challengedUid = null) {
+        // ---- 3. CRÉER / REJOINDRE UN LOBBY ----
+        document.getElementById('createLobbyForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
             if (!currentUser) return;
-            const gid = 'game_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
-            const initialBoard = createInitialBoard();
+            const customName = document.getElementById('lobbyNameInput').value.trim();
+            const lobbyName = customName || `Salon de ${currentPseudo}`;
+            const lid = 'lobby_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
 
-            await setDoc(gameDoc(gid), {
-                status: 'waiting',
-                boardJson: JSON.stringify(initialBoard),
-                turn: 'white',
-                whiteUid: currentUser.uid,
-                whiteName: currentPseudo,
-                blackUid: null,
-                blackName: null,
-                winner: null,
-                createdAt: Date.now()
-            });
+            const btn = document.getElementById('createLobbyBtn');
+            btn.disabled = true;
 
-            await updateDoc(playerDoc(currentUser.uid), {
-                status: 'playing',
-                currentGameId: gid
-            });
-
-            if (challengedUid) {
-                await updateDoc(playerDoc(challengedUid), {
-                    inviteGameId: gid,
-                    inviteFrom: currentPseudo
+            try {
+                await setDoc(lobbyDoc(lid), {
+                    name: lobbyName,
+                    status: 'waiting',
+                    boardJson: JSON.stringify(createInitialBoard()),
+                    turn: 'white',
+                    whiteUid: currentUser.uid,
+                    whiteName: currentPseudo,
+                    blackUid: null,
+                    blackName: null,
+                    winner: null,
+                    createdAt: Date.now()
                 });
-                showToast('Défi envoyé !');
-            } else {
-                showToast('Partie créée ! En attente d\'un joueur...');
+                document.getElementById('lobbyNameInput').value = '';
+                enterLobby(lid);
+                showToast("Lobby créé ! En attente d'un adversaire.");
+            } catch (err) {
+                console.error("Erreur création lobby:", err);
+                showToast("Erreur lors de la création du lobby.");
+            } finally {
+                btn.disabled = false;
             }
-
-            enterGame(gid);
-        }
-
-        document.getElementById('createGameBtn').addEventListener('click', () => createNewGame(null));
-
-        async function challengePlayer(targetUid, targetName) {
-            try {
-                await createNewGame(targetUid);
-            } catch (e) {
-                console.error(e);
-                showToast('Impossible d\'envoyer le défi.');
-            }
-        }
-
-        // Accepter / Refuser défi
-        document.getElementById('acceptInviteBtn').addEventListener('click', async () => {
-            document.getElementById('inviteModal').classList.add('hidden');
-            document.getElementById('inviteModal').classList.remove('flex');
-            if (!pendingInviteGameId) return;
-            await updateDoc(playerDoc(currentUser.uid), { inviteGameId: null, inviteFrom: null });
-            await joinGame(pendingInviteGameId);
-            pendingInviteGameId = null;
         });
 
-        document.getElementById('declineInviteBtn').addEventListener('click', async () => {
-            document.getElementById('inviteModal').classList.add('hidden');
-            document.getElementById('inviteModal').classList.remove('flex');
-            await updateDoc(playerDoc(currentUser.uid), { inviteGameId: null, inviteFrom: null });
-            pendingInviteGameId = null;
-        });
-
-        async function joinGame(gid) {
+        async function joinLobby(lid) {
             if (!currentUser) return;
             try {
-                const snap = await getDoc(gameDoc(gid));
+                const snap = await getDoc(lobbyDoc(lid));
                 if (!snap.exists() || snap.data().status !== 'waiting') {
-                    showToast('Cette partie n\'est plus disponible.');
+                    showToast("Ce lobby n'est plus disponible.");
                     return;
                 }
-                await updateDoc(gameDoc(gid), {
+                await updateDoc(lobbyDoc(lid), {
                     blackUid: currentUser.uid,
                     blackName: currentPseudo,
                     status: 'playing'
                 });
-                await updateDoc(playerDoc(currentUser.uid), {
-                    status: 'playing',
-                    currentGameId: gid
-                });
-                enterGame(gid);
-            } catch (e) {
-                console.error(e);
-                showToast('Erreur en rejoignant la partie.');
+                enterLobby(lid);
+            } catch (err) {
+                console.error("Erreur pour rejoindre:", err);
+                showToast("Impossible de rejoindre ce lobby.");
             }
         }
 
-        // ---- Entrer dans la vue de jeu ----
-        function enterGame(gid) {
-            currentGameId = gid;
+        function enterLobby(lid) {
+            currentLobbyId = lid;
             selectedCell = null;
             validMoves = [];
             forcedChainCell = null;
-            showScreen('game');
 
-            if (unsubActiveGame) unsubActiveGame();
-            unsubActiveGame = onSnapshot(gameDoc(gid), (snap) => {
+            if (unsubActiveLobby) unsubActiveLobby();
+            unsubActiveLobby = onSnapshot(lobbyDoc(lid), (snap) => {
                 if (!snap.exists()) {
-                    showToast('La partie a été fermée.');
-                    leaveCurrentGame(false);
+                    showToast("Le lobby a été fermé.");
+                    leaveCurrentLobby(false);
                     return;
                 }
-                currentGameData = snap.data();
-                renderGameView();
-            }, (err) => console.error("Erreur partie:", err));
+                currentLobbyData = snap.data();
+
+                if (currentLobbyData.status === 'waiting') {
+                    document.getElementById('waitingLobbyTitle').textContent = currentLobbyData.name || 'Salon en attente';
+                    showScreen('waiting');
+                } else {
+                    showScreen('game');
+                    renderGameView();
+                }
+            }, (err) => {
+                console.error("Erreur suivi lobby:", err);
+                showToast("Erreur de synchronisation du salon.");
+            });
         }
 
-        // ---- Quitter / Rejouer ----
-        async function leaveCurrentGame(updateDb = true) {
-            if (unsubActiveGame) { unsubActiveGame(); unsubActiveGame = null; }
-            const oldGid = currentGameId;
-            currentGameId = null;
-            currentGameData = null;
+        async function leaveCurrentLobby(updateDb = true) {
+            if (unsubActiveLobby) { unsubActiveLobby(); unsubActiveLobby = null; }
+            const oldLid = currentLobbyId;
+            currentLobbyId = null;
+            currentLobbyData = null;
             selectedCell = null;
             validMoves = [];
             forcedChainCell = null;
 
-            if (updateDb && currentUser) {
+            if (updateDb && oldLid && currentUser) {
                 try {
-                    await updateDoc(playerDoc(currentUser.uid), {
-                        status: 'online',
-                        currentGameId: null
-                    });
-                    if (oldGid) {
-                        await deleteDoc(gameDoc(oldGid));
-                    }
-                } catch (e) { console.error(e); }
+                    await deleteDoc(lobbyDoc(oldLid));
+                } catch (err) {
+                    console.error("Erreur suppression lobby:", err);
+                }
             }
             showScreen('lobby');
         }
 
-        document.getElementById('leaveGameBtn').addEventListener('click', () => leaveCurrentGame(true));
+        document.getElementById('cancelLobbyBtn').addEventListener('click', () => leaveCurrentLobby(true));
+        document.getElementById('leaveGameBtn').addEventListener('click', () => leaveCurrentLobby(true));
 
         document.getElementById('rematchBtn').addEventListener('click', async () => {
-            if (!currentGameId || !currentGameData) return;
-            await updateDoc(gameDoc(currentGameId), {
+            if (!currentLobbyId) return;
+            await updateDoc(lobbyDoc(currentLobbyId), {
                 boardJson: JSON.stringify(createInitialBoard()),
                 turn: 'white',
                 status: 'playing',
@@ -781,35 +770,32 @@
             forcedChainCell = null;
         });
 
-        // ---- Rendu du jeu et du plateau ----
+        // ---- 4. RENDU DU JEU 10x10 ----
         function renderGameView() {
-            if (!currentGameData) return;
-            const board = JSON.parse(currentGameData.boardJson);
-            const myColor = currentGameData.whiteUid === currentUser.uid ? 'white' : 'black';
-            const isMyTurn = currentGameData.status === 'playing' && currentGameData.turn === myColor;
+            if (!currentLobbyData) return;
+            const board = JSON.parse(currentLobbyData.boardJson);
+            const myColor = currentLobbyData.whiteUid === currentUser.uid ? 'white' : 'black';
+            const opponentName = myColor === 'white' ? currentLobbyData.blackName : currentLobbyData.whiteName;
+            const isMyTurn = currentLobbyData.status === 'playing' && currentLobbyData.turn === myColor;
             const counts = countPieces(board);
 
-            document.getElementById('whiteName').textContent = currentGameData.whiteName || '...';
-            document.getElementById('blackName').textContent = currentGameData.blackName || 'En attente...';
+            document.getElementById('gameLobbyName').textContent = currentLobbyData.name || 'Partie de dames';
+            document.getElementById('whiteName').textContent = currentLobbyData.whiteName || '...';
+            document.getElementById('blackName').textContent = currentLobbyData.blackName || '...';
             document.getElementById('whiteCount').textContent = counts.white;
             document.getElementById('blackCount').textContent = counts.black;
+
+            const cardWhite = document.getElementById('cardWhite');
+            const cardBlack = document.getElementById('cardBlack');
+            cardWhite.classList.toggle('border-flat-primary', currentLobbyData.turn === 'white' && currentLobbyData.status === 'playing');
+            cardBlack.classList.toggle('border-flat-primary', currentLobbyData.turn === 'black' && currentLobbyData.status === 'playing');
 
             const turnBanner = document.getElementById('turnBanner');
             const rematchBtn = document.getElementById('rematchBtn');
             const moveHintBox = document.getElementById('moveHintBox');
-            const cardWhite = document.getElementById('cardWhite');
-            const cardBlack = document.getElementById('cardBlack');
 
-            // Mise en évidence du joueur actif
-            cardWhite.classList.toggle('border-flat-primary', currentGameData.turn === 'white' && currentGameData.status === 'playing');
-            cardBlack.classList.toggle('border-flat-primary', currentGameData.turn === 'black' && currentGameData.status === 'playing');
-
-            if (currentGameData.status === 'waiting') {
-                turnBanner.textContent = 'En attente d\'un adversaire...';
-                turnBanner.className = 'p-3.5 rounded-lg text-center font-extrabold text-sm uppercase tracking-wide border-2 border-amber-400 bg-amber-100 text-amber-900';
-                rematchBtn.classList.add('hidden');
-            } else if (currentGameData.status === 'finished') {
-                const iWon = currentGameData.winner === myColor;
+            if (currentLobbyData.status === 'finished') {
+                const iWon = currentLobbyData.winner === myColor;
                 turnBanner.textContent = iWon ? 'Victoire ! Vous avez gagné' : 'Défaite ! Partie terminée';
                 turnBanner.className = iWon
                     ? 'p-3.5 rounded-lg text-center font-extrabold text-sm uppercase tracking-wide border-2 border-flat-success bg-emerald-100 text-emerald-900'
@@ -818,19 +804,18 @@
             } else {
                 rematchBtn.classList.add('hidden');
                 if (isMyTurn) {
-                    turnBanner.textContent = 'À votre tour !';
+                    turnBanner.textContent = 'À ton tour !';
                     turnBanner.className = 'p-3.5 rounded-lg text-center font-extrabold text-sm uppercase tracking-wide border-2 border-flat-primary bg-blue-100 text-blue-900';
                 } else {
-                    turnBanner.textContent = 'Tour de l\'adversaire...';
+                    turnBanner.textContent = `Tour de ${opponentName || 'l\'adversaire'}`;
                     turnBanner.className = 'p-3.5 rounded-lg text-center font-extrabold text-sm uppercase tracking-wide border-2 border-slate-300 bg-slate-100 text-slate-600';
                 }
             }
 
-            // Indice de prise obligatoire
             const allLegal = isMyTurn ? getAllLegalMoves(board, myColor, forcedChainCell) : [];
             const mustCapture = allLegal.some(m => m.capR !== null);
             if (isMyTurn && forcedChainCell) {
-                moveHintBox.textContent = 'Prise multiple ! Continuez avec le même pion.';
+                moveHintBox.textContent = 'Prise multiple (rafle) ! Continuez avec le même pion.';
                 moveHintBox.classList.remove('hidden');
             } else if (isMyTurn && mustCapture) {
                 moveHintBox.textContent = 'Prise obligatoire !';
@@ -839,11 +824,10 @@
                 moveHintBox.classList.add('hidden');
             }
 
-            // Construction du plateau 10x10
             const boardEl = document.getElementById('board');
             boardEl.innerHTML = '';
 
-            // On retourne visuellement le plateau pour les noirs
+            // Retournement automatique du plateau pour le joueur noir
             const rows = myColor === 'black' ? [...Array(10).keys()].reverse() : [...Array(10).keys()];
             const cols = myColor === 'black' ? [...Array(10).keys()].reverse() : [...Array(10).keys()];
 
@@ -854,7 +838,6 @@
                     cell.className = `cell ${isDark ? 'bg-flat-boardDark' : 'bg-flat-boardLight'}`;
                     const val = board[r][c];
 
-                    // Est-ce une destination valide ?
                     const moveTarget = validMoves.find(m => m.toR === r && m.toC === c);
                     if (moveTarget) {
                         if (moveTarget.capR !== null) {
@@ -870,7 +853,6 @@
                         cell.addEventListener('click', () => executeMove(board, moveTarget, myColor));
                     }
 
-                    // Pièce
                     if (val !== 0) {
                         const piece = document.createElement('div');
                         const isSelected = selectedCell && selectedCell.r === r && selectedCell.c === c;
@@ -911,7 +893,7 @@
 
         async function executeMove(board, move, myColor) {
             const newBoard = board.map(row => [...row]);
-            let pieceVal = newBoard[move.fromR][move.fromC];
+            const pieceVal = newBoard[move.fromR][move.fromC];
             newBoard[move.fromR][move.fromC] = 0;
 
             if (move.capR !== null) {
@@ -920,21 +902,21 @@
 
             newBoard[move.toR][move.toC] = pieceVal;
 
-            // Vérifier si prise multiple possible depuis la nouvelle case
+            // Prise multiple (rafle)
             if (move.capR !== null) {
                 const moreCaptures = getCapturesForPiece(newBoard, move.toR, move.toC, myColor);
                 if (moreCaptures.length > 0) {
                     forcedChainCell = { r: move.toR, c: move.toC };
                     selectedCell = { r: move.toR, c: move.toC };
                     validMoves = moreCaptures;
-                    await updateDoc(gameDoc(currentGameId), {
+                    await updateDoc(lobbyDoc(currentLobbyId), {
                         boardJson: JSON.stringify(newBoard)
                     });
                     return;
                 }
             }
 
-            // Fin du tour : transformation en Dame si en bout de plateau
+            // Promotion en Dame
             if (pieceVal === 1 && move.toR === 0) newBoard[move.toR][move.toC] = 2;
             if (pieceVal === 3 && move.toR === 9) newBoard[move.toR][move.toC] = 4;
 
@@ -953,18 +935,12 @@
                 winner = myColor;
             }
 
-            await updateDoc(gameDoc(currentGameId), {
+            await updateDoc(lobbyDoc(currentLobbyId), {
                 boardJson: JSON.stringify(newBoard),
                 turn: nextTurn,
                 status,
                 winner
             });
-        }
-
-        function escapeHtml(str) {
-            return String(str).replace(/[&<>"']/g, s => ({
-                '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
-            }[s]));
         }
     </script>
 </body>
