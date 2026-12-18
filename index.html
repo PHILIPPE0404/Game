@@ -3,10 +3,12 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Dames en Ligne 10x10 — Flat Design</title>
+    <title>Dames en Ligne 10×10 — Flat Design (PeerJS)</title>
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
-    <!-- Police claire Inter -->
+    <!-- PeerJS CDN (WebRTC P2P sans backend ni clé API) -->
+    <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+    <!-- Police Inter -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -33,9 +35,6 @@
                             warning: '#f59e0b',
                             boardLight: '#f0d9b5',
                             boardDark: '#b58863',
-                            boardSelected: '#2563eb',
-                            boardHint: '#10b981',
-                            boardCapture: '#ef4444',
                         }
                     }
                 }
@@ -47,7 +46,7 @@
             background-color: #f1f5f9;
             color: #0f172a;
         }
-        /* Plateau 10x10 parfaitement carré et responsive */
+        /* Plateau 10x10 carré et responsive, zéro ombre portée floue */
         .board-grid {
             display: grid;
             grid-template-columns: repeat(10, minmax(0, 1fr));
@@ -65,7 +64,24 @@
             user-select: none;
             -webkit-tap-highlight-color: transparent;
         }
+        /* Surbrillance du dernier coup joué */
+        .cell-last-from::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background-color: rgba(37, 99, 235, 0.28);
+            pointer-events: none;
+        }
+        .cell-last-to::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background-color: rgba(245, 158, 11, 0.38);
+            pointer-events: none;
+        }
         .piece {
+            position: relative;
+            z-index: 2;
             width: 78%;
             height: 78%;
             border-radius: 9999px;
@@ -92,19 +108,37 @@
             outline: 4px solid #2563eb;
             outline-offset: 1px;
         }
+        .piece-forced {
+            outline: 3px solid #f59e0b;
+            outline-offset: 1px;
+        }
         .hint-dot {
-            width: 30%;
-            height: 30%;
+            position: relative;
+            z-index: 2;
+            width: 32%;
+            height: 32%;
             border-radius: 9999px;
             background-color: #10b981;
             pointer-events: none;
         }
         .capture-ring {
             position: absolute;
+            z-index: 2;
             inset: 8%;
             border-radius: 9999px;
             border: 4px solid #ef4444;
             pointer-events: none;
+        }
+        /* Barre de défilement sobre pour chat et historique */
+        .flat-scroll::-webkit-scrollbar {
+            width: 6px;
+        }
+        .flat-scroll::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        .flat-scroll::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 3px;
         }
     </style>
 </head>
@@ -118,20 +152,19 @@
                     <i class="fa-solid fa-chess-board"></i>
                 </div>
                 <div>
-                    <h1 class="font-extrabold text-lg leading-tight tracking-tight text-slate-900">Dames en Ligne</h1>
-                    <p class="text-xs font-medium text-slate-500">Règles françaises 10×10 • Salons en temps réel</p>
+                    <h1 class="font-extrabold text-lg leading-tight tracking-tight text-slate-900">Dames en Ligne 10×10</h1>
+                    <p class="text-xs font-medium text-slate-500">Règles françaises • WebRTC P2P (PeerJS)</p>
                 </div>
             </div>
 
-            <!-- Profil connecté -->
-            <div id="headerUser" class="hidden items-center gap-3">
-                <div class="flex items-center gap-2 bg-slate-100 border-2 border-slate-200 px-3 py-1.5 rounded-lg text-sm font-semibold">
-                    <span class="w-2.5 h-2.5 rounded-full bg-flat-success"></span>
-                    <span id="headerPseudo">Joueur</span>
-                </div>
-                <button id="logoutBtn" class="px-3 py-1.5 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-800 text-sm font-semibold transition-colors cursor-pointer">
-                    <i class="fa-solid fa-right-from-bracket mr-1"></i>Changer
+            <div class="flex items-center gap-2">
+                <button id="soundToggleBtn" title="Activer/Désactiver le son" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 border-2 border-slate-300 text-slate-800 text-sm font-bold transition-colors cursor-pointer">
+                    <i id="soundIcon" class="fa-solid fa-volume-high"></i>
                 </button>
+                <div id="headerStatus" class="hidden sm:flex items-center gap-2 bg-slate-100 border-2 border-slate-200 px-3 py-1.5 rounded-lg text-xs font-bold text-slate-700">
+                    <span id="statusDot" class="w-2.5 h-2.5 rounded-full bg-slate-400"></span>
+                    <span id="statusText">Hors salon</span>
+                </div>
             </div>
         </div>
     </header>
@@ -139,160 +172,193 @@
     <!-- ==================== CONTENU PRINCIPAL ==================== -->
     <main class="flex-1 max-w-6xl w-full mx-auto px-4 py-6 flex flex-col items-center justify-center">
 
-        <!-- 1. ÉCRAN DE CONNEXION -->
-        <section id="loginView" class="w-full max-w-md bg-white border-2 border-slate-300 rounded-xl p-6 sm:p-8">
-            <div class="text-center mb-6">
-                <div class="w-16 h-16 mx-auto mb-4 rounded-xl bg-slate-900 text-white flex items-center justify-center text-3xl">
+        <!-- 1. ÉCRAN D'ACCUEIL / LOBBY -->
+        <section id="lobbyView" class="w-full max-w-xl bg-white border-2 border-slate-300 rounded-xl p-6 sm:p-8 space-y-6">
+            <div class="text-center">
+                <div class="w-14 h-14 mx-auto mb-3 rounded-xl bg-slate-900 text-white flex items-center justify-center text-2xl">
                     <i class="fa-solid fa-crown"></i>
                 </div>
-                <h2 class="text-2xl font-extrabold text-slate-900">Entrer dans les salons</h2>
-                <p class="text-sm text-slate-500 mt-1">Choisissez un pseudo pour voir les lobbies existants ou créer le vôtre.</p>
+                <h2 class="text-2xl font-extrabold text-slate-900">Salon Multijoueur</h2>
+                <p class="text-sm text-slate-500 mt-1">Créez un salon ou rejoignez un ami directement par navigateur, sans compte ni serveur.</p>
             </div>
 
-            <form id="loginForm" class="space-y-4">
-                <div>
-                    <label for="pseudoInput" class="block text-sm font-bold text-slate-700 mb-1.5">Votre pseudo</label>
-                    <input
-                        type="text"
-                        id="pseudoInput"
-                        maxlength="18"
-                        required
-                        placeholder="Ex: Lucas, Camille..."
-                        class="w-full px-4 py-3 rounded-lg bg-slate-50 border-2 border-slate-300 text-slate-900 font-semibold focus:outline-none focus:border-flat-primary"
-                    >
-                </div>
-                <button
-                    type="submit"
-                    id="loginBtn"
-                    class="w-full py-3 rounded-lg bg-flat-primary hover:bg-flat-primaryDark text-white font-bold text-base transition-colors cursor-pointer"
+            <!-- Pseudo -->
+            <div>
+                <label for="pseudoInput" class="block text-xs font-extrabold uppercase tracking-wide text-slate-600 mb-1.5">Votre pseudo</label>
+                <input
+                    type="text"
+                    id="pseudoInput"
+                    maxlength="18"
+                    placeholder="Ex: Lucas, Camille..."
+                    class="w-full px-4 py-3 rounded-lg bg-slate-50 border-2 border-slate-300 text-slate-900 font-semibold focus:outline-none focus:border-flat-primary"
                 >
-                    <i class="fa-solid fa-door-open mr-2"></i>Accéder aux lobbies
-                </button>
-            </form>
-
-            <div id="authError" class="hidden mt-4 p-3 rounded-lg bg-red-100 border-2 border-red-300 text-red-800 text-sm font-medium"></div>
-        </section>
-
-        <!-- 2. ÉCRAN LISTE DES LOBBIES (SALONS) -->
-        <section id="lobbyView" class="hidden w-full max-w-4xl space-y-6">
-            <!-- Barre de création de lobby -->
-            <div class="bg-white border-2 border-slate-300 rounded-xl p-5">
-                <h2 class="text-lg font-extrabold text-slate-900 mb-3 flex items-center gap-2">
-                    <i class="fa-solid fa-plus-circle text-flat-success"></i>
-                    Créer un nouveau lobby
-                </h2>
-                <form id="createLobbyForm" class="flex flex-col sm:flex-row gap-3">
-                    <input
-                        type="text"
-                        id="lobbyNameInput"
-                        maxlength="28"
-                        placeholder="Nom du salon (optionnel, ex: Salon des pros)"
-                        class="flex-1 px-4 py-2.5 rounded-lg bg-slate-50 border-2 border-slate-300 text-slate-900 font-medium focus:outline-none focus:border-flat-primary"
-                    >
-                    <button
-                        type="submit"
-                        id="createLobbyBtn"
-                        class="px-5 py-2.5 rounded-lg bg-flat-success hover:bg-emerald-600 text-white font-bold text-sm transition-colors cursor-pointer whitespace-nowrap"
-                    >
-                        <i class="fa-solid fa-plus mr-1.5"></i>Créer un lobby
-                    </button>
-                </form>
             </div>
 
-            <!-- Liste des lobbies en temps réel -->
-            <div class="bg-white border-2 border-slate-300 rounded-xl overflow-hidden">
-                <div class="px-5 py-4 border-b-2 border-slate-200 bg-slate-50 flex flex-wrap items-center justify-between gap-3">
-                    <div class="flex items-center gap-2.5">
-                        <h2 class="font-extrabold text-lg text-slate-900 flex items-center gap-2">
-                            <i class="fa-solid fa-list text-flat-primary"></i>
-                            Lobbies disponibles
-                        </h2>
-                        <span id="lobbiesCount" class="px-2.5 py-0.5 rounded-full bg-slate-900 text-white text-xs font-bold">0</span>
+            <!-- Grille Créer / Rejoindre -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
+                <!-- Créer un salon -->
+                <div class="p-4 rounded-xl bg-slate-50 border-2 border-slate-200 flex flex-col justify-between gap-3">
+                    <div>
+                        <h3 class="font-extrabold text-slate-900 text-sm flex items-center gap-2">
+                            <i class="fa-solid fa-plus-circle text-flat-success"></i> Nouvelle partie
+                        </h3>
+                        <p class="text-xs text-slate-500 mt-1">Génère un code court et un lien d'invitation.</p>
                     </div>
-                    <button id="refreshLobbiesBtn" class="px-3 py-1.5 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs font-bold transition-colors cursor-pointer">
-                        <i class="fa-solid fa-rotate mr-1"></i>Rafraîchir
+                    <button id="createRoomBtn" class="w-full py-2.5 rounded-lg bg-flat-success hover:bg-emerald-600 text-white font-bold text-sm transition-colors cursor-pointer">
+                        Créer un salon
                     </button>
                 </div>
 
-                <div id="lobbyError" class="hidden m-4 p-3 rounded-lg bg-red-100 border-2 border-red-300 text-red-800 text-sm font-medium"></div>
-
-                <div id="lobbiesList" class="p-4 space-y-3 min-h-[160px]">
-                    <p class="text-sm text-slate-500 text-center py-8">Chargement des lobbies en cours...</p>
+                <!-- Rejoindre un salon -->
+                <div class="p-4 rounded-xl bg-slate-50 border-2 border-slate-200 flex flex-col justify-between gap-3">
+                    <div>
+                        <h3 class="font-extrabold text-slate-900 text-sm flex items-center gap-2">
+                            <i class="fa-solid fa-right-to-bracket text-flat-primary"></i> Rejoindre
+                        </h3>
+                        <input
+                            type="text"
+                            id="joinCodeInput"
+                            maxlength="12"
+                            placeholder="DAME-4821"
+                            class="w-full mt-2 px-3 py-2 rounded-lg bg-white border-2 border-slate-300 text-slate-900 font-bold text-sm uppercase tracking-wider text-center focus:outline-none focus:border-flat-primary"
+                        >
+                    </div>
+                    <button id="joinRoomBtn" class="w-full py-2.5 rounded-lg bg-flat-primary hover:bg-flat-primaryDark text-white font-bold text-sm transition-colors cursor-pointer">
+                        Rejoindre
+                    </button>
                 </div>
             </div>
+
+            <!-- Bonus : mode local -->
+            <div class="pt-4 border-t-2 border-slate-200">
+                <button id="localModeBtn" class="w-full py-2.5 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold text-sm transition-colors cursor-pointer">
+                    <i class="fa-solid fa-people-arrows mr-2"></i>Jouer en local (2 joueurs sur le même écran)
+                </button>
+            </div>
+
+            <!-- Erreur / Alerte Lobby -->
+            <div id="lobbyAlert" class="hidden p-3 rounded-lg bg-red-100 border-2 border-red-300 text-red-800 text-sm font-semibold text-center"></div>
         </section>
 
-        <!-- 3. ÉCRAN D'ATTENTE DANS UN LOBBY (CRÉATEUR) -->
-        <section id="waitingView" class="hidden w-full max-w-md bg-white border-2 border-slate-300 rounded-xl p-6 sm:p-8 text-center">
-            <div class="w-16 h-16 mx-auto mb-4 rounded-xl bg-amber-100 border-2 border-amber-400 text-amber-700 flex items-center justify-center text-2xl">
+        <!-- 2. ÉCRAN D'ATTENTE (HÔTE) -->
+        <section id="waitingView" class="hidden w-full max-w-md bg-white border-2 border-slate-300 rounded-xl p-6 sm:p-8 text-center space-y-5">
+            <div class="w-14 h-14 mx-auto rounded-xl bg-amber-100 border-2 border-amber-400 text-amber-700 flex items-center justify-center text-2xl">
                 <i class="fa-solid fa-hourglass-half"></i>
             </div>
-            <h2 id="waitingLobbyTitle" class="text-xl font-extrabold text-slate-900">Salon en attente</h2>
-            <p class="text-sm text-slate-500 mt-1">Joueurs dans le salon : <span class="font-bold text-slate-900">1 / 2</span></p>
-            <div class="my-6 p-4 rounded-lg bg-slate-50 border-2 border-slate-200 text-sm font-semibold text-slate-700">
-                <i class="fa-solid fa-circle-notch fa-spin text-flat-primary mr-2"></i>
-                En attente qu'un deuxième joueur rejoigne le lobby...
+
+            <div>
+                <h2 class="text-xl font-extrabold text-slate-900">En attente d'un adversaire...</h2>
+                <p class="text-xs font-medium text-slate-500 mt-1">Partagez ce code ou le lien d'invitation pour démarrer la partie.</p>
             </div>
-            <button id="cancelLobbyBtn" class="w-full py-2.5 rounded-lg bg-flat-danger hover:bg-red-600 text-white font-bold text-sm transition-colors cursor-pointer">
-                <i class="fa-solid fa-xmark mr-1.5"></i>Annuler / Quitter le lobby
+
+            <!-- Code en gros -->
+            <div class="p-4 rounded-xl bg-slate-100 border-2 border-slate-300">
+                <p class="text-[11px] font-bold text-slate-500 uppercase tracking-widest mb-1">Code du salon</p>
+                <p id="displayRoomCode" class="text-3xl font-extrabold text-flat-primary tracking-widest">DAME-0000</p>
+            </div>
+
+            <!-- Boutons copier -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <button id="copyCodeBtn" class="py-2.5 px-3 rounded-lg bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs transition-colors cursor-pointer">
+                    <i class="fa-solid fa-copy mr-1.5"></i>Copier le code
+                </button>
+                <button id="copyLinkBtn" class="py-2.5 px-3 rounded-lg bg-flat-primary hover:bg-flat-primaryDark text-white font-bold text-xs transition-colors cursor-pointer">
+                    <i class="fa-solid fa-link mr-1.5"></i>Copier le lien
+                </button>
+            </div>
+
+            <div class="flex items-center justify-center gap-2 text-sm font-semibold text-slate-600 pt-1">
+                <i class="fa-solid fa-circle-notch fa-spin text-flat-primary"></i>
+                Connexion P2P prête...
+            </div>
+
+            <button id="cancelWaitingBtn" class="w-full py-2.5 rounded-lg bg-flat-danger hover:bg-red-600 text-white font-bold text-sm transition-colors cursor-pointer">
+                <i class="fa-solid fa-xmark mr-1.5"></i>Annuler le salon
             </button>
         </section>
 
-        <!-- 4. ÉCRAN DE JEU (PLATEAU 10x10) -->
-        <section id="gameView" class="hidden w-full max-w-5xl flex flex-col lg:flex-row items-center lg:items-start justify-center gap-6">
-            <!-- Plateau -->
-            <div class="w-full max-w-[600px] flex flex-col items-center">
-                <div id="board" class="board-grid rounded-md overflow-hidden bg-slate-800"></div>
-            </div>
-
-            <!-- Panneau latéral infos partie -->
-            <div class="w-full lg:w-80 bg-white border-2 border-slate-300 rounded-xl p-5 flex flex-col gap-4">
-                <!-- Nom du salon -->
-                <div class="text-center border-b-2 border-slate-200 pb-3">
-                    <p class="text-xs font-bold text-slate-400 uppercase tracking-wider">Salon</p>
-                    <p id="gameLobbyName" class="text-base font-extrabold text-slate-900 truncate">...</p>
-                </div>
-
-                <!-- Statut du tour -->
-                <div id="turnBanner" class="p-3.5 rounded-lg text-center font-extrabold text-sm uppercase tracking-wide border-2 border-slate-900 bg-slate-100 text-slate-900">
+        <!-- 3. ÉCRAN DE JEU (PLATEAU 10x10 + PANNEAU LATÉRAL) -->
+        <section id="gameView" class="hidden w-full max-w-6xl flex flex-col lg:flex-row items-center lg:items-start justify-center gap-6">
+            <!-- Colonne Plateau -->
+            <div class="w-full max-w-[600px] flex flex-col items-center gap-3">
+                <div id="turnBanner" class="w-full p-3 rounded-lg text-center font-extrabold text-sm uppercase tracking-wide border-2 border-slate-900 bg-slate-100 text-slate-900">
                     En cours...
                 </div>
 
+                <div id="board" class="board-grid rounded-md overflow-hidden bg-slate-800"></div>
+
+                <div id="moveHintBox" class="hidden w-full p-2.5 rounded-lg bg-amber-100 border-2 border-amber-400 text-amber-900 text-xs font-bold text-center"></div>
+            </div>
+
+            <!-- Panneau Latéral -->
+            <div class="w-full lg:w-80 bg-white border-2 border-slate-300 rounded-xl p-4 flex flex-col gap-4">
                 <!-- Joueurs & Compteurs -->
-                <div class="space-y-2.5">
-                    <div id="cardWhite" class="flex items-center justify-between p-3 rounded-lg border-2 border-slate-200 bg-slate-50">
-                        <div class="flex items-center gap-2.5">
-                            <span class="w-5 h-5 rounded-full bg-white border-2 border-slate-700"></span>
-                            <div>
-                                <p class="text-xs font-bold text-slate-500 uppercase">Blancs</p>
-                                <p id="whiteName" class="text-sm font-bold text-slate-900">...</p>
+                <div class="space-y-2">
+                    <div id="cardWhite" class="flex items-center justify-between p-2.5 rounded-lg border-2 border-slate-200 bg-slate-50">
+                        <div class="flex items-center gap-2.5 min-w-0">
+                            <span class="w-5 h-5 shrink-0 rounded-full bg-white border-2 border-slate-700"></span>
+                            <div class="min-w-0">
+                                <p class="text-[10px] font-extrabold text-slate-500 uppercase">Blancs</p>
+                                <p id="whiteName" class="text-sm font-bold text-slate-900 truncate">Joueur 1</p>
                             </div>
                         </div>
                         <span id="whiteCount" class="px-2.5 py-0.5 rounded bg-slate-900 text-white text-xs font-bold">20</span>
                     </div>
 
-                    <div id="cardBlack" class="flex items-center justify-between p-3 rounded-lg border-2 border-slate-200 bg-slate-50">
-                        <div class="flex items-center gap-2.5">
-                            <span class="w-5 h-5 rounded-full bg-slate-900 border-2 border-slate-500"></span>
-                            <div>
-                                <p class="text-xs font-bold text-slate-500 uppercase">Noirs</p>
-                                <p id="blackName" class="text-sm font-bold text-slate-900">...</p>
+                    <div id="cardBlack" class="flex items-center justify-between p-2.5 rounded-lg border-2 border-slate-200 bg-slate-50">
+                        <div class="flex items-center gap-2.5 min-w-0">
+                            <span class="w-5 h-5 shrink-0 rounded-full bg-slate-900 border-2 border-slate-500"></span>
+                            <div class="min-w-0">
+                                <p class="text-[10px] font-extrabold text-slate-500 uppercase">Noirs</p>
+                                <p id="blackName" class="text-sm font-bold text-slate-900 truncate">Joueur 2</p>
                             </div>
                         </div>
                         <span id="blackCount" class="px-2.5 py-0.5 rounded bg-slate-900 text-white text-xs font-bold">20</span>
                     </div>
                 </div>
 
-                <!-- Indice prise obligatoire / rafle -->
-                <div id="moveHintBox" class="hidden p-3 rounded-lg bg-amber-100 border-2 border-amber-400 text-amber-900 text-xs font-bold text-center"></div>
+                <!-- Historique des derniers coups -->
+                <div class="border-t-2 border-slate-200 pt-3">
+                    <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-500 mb-2 flex items-center gap-1.5">
+                        <i class="fa-solid fa-clock-rotate-left"></i> Historique des coups
+                    </h3>
+                    <div id="historyList" class="h-24 overflow-y-auto flat-scroll bg-slate-50 border-2 border-slate-200 rounded-lg p-2 text-xs font-semibold text-slate-700 space-y-1">
+                        <p class="text-slate-400 italic text-center py-6">Aucun coup joué</p>
+                    </div>
+                </div>
 
-                <!-- Actions -->
-                <div class="pt-2 border-t-2 border-slate-200 flex flex-col gap-2">
+                <!-- Chat rapide -->
+                <div id="chatContainer" class="border-t-2 border-slate-200 pt-3 flex flex-col gap-2">
+                    <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
+                        <i class="fa-solid fa-comments"></i> Chat rapide
+                    </h3>
+                    <div id="chatMessages" class="h-28 overflow-y-auto flat-scroll bg-slate-50 border-2 border-slate-200 rounded-lg p-2 text-xs space-y-1.5">
+                        <p class="text-slate-400 italic text-center py-7">Messages en temps réel</p>
+                    </div>
+                    <form id="chatForm" class="flex gap-1.5">
+                        <input
+                            type="text"
+                            id="chatInput"
+                            maxlength="120"
+                            placeholder="Écrire un message..."
+                            class="flex-1 min-w-0 px-2.5 py-1.5 rounded-lg bg-slate-50 border-2 border-slate-300 text-xs font-medium focus:outline-none focus:border-flat-primary"
+                        >
+                        <button type="submit" class="px-3 py-1.5 rounded-lg bg-flat-primary hover:bg-flat-primaryDark text-white text-xs font-bold cursor-pointer">
+                            <i class="fa-solid fa-paper-plane"></i>
+                        </button>
+                    </form>
+                </div>
+
+                <!-- Boutons d'action -->
+                <div class="border-t-2 border-slate-200 pt-3 flex flex-col gap-2">
                     <button id="rematchBtn" class="hidden w-full py-2.5 rounded-lg bg-flat-primary hover:bg-flat-primaryDark text-white font-bold text-sm transition-colors cursor-pointer">
-                        <i class="fa-solid fa-rotate-right mr-1.5"></i>Rejouer
+                        <i class="fa-solid fa-rotate-right mr-1.5"></i>Revanche
                     </button>
-                    <button id="leaveGameBtn" class="w-full py-2.5 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold text-sm transition-colors cursor-pointer">
-                        <i class="fa-solid fa-arrow-left mr-1.5"></i>Quitter vers les lobbies
+                    <button id="resignBtn" class="w-full py-2 rounded-lg bg-amber-100 hover:bg-amber-200 border-2 border-amber-400 text-amber-900 font-bold text-xs transition-colors cursor-pointer">
+                        <i class="fa-solid fa-flag mr-1.5"></i>Abandonner la partie
+                    </button>
+                    <button id="leaveGameBtn" class="w-full py-2 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold text-xs transition-colors cursor-pointer">
+                        <i class="fa-solid fa-arrow-left mr-1.5"></i>Quitter vers le lobby
                     </button>
                 </div>
             </div>
@@ -300,59 +366,123 @@
 
     </main>
 
-    <!-- Notification toast (aucun alert/confirm) -->
-    <div id="toast" class="fixed bottom-5 right-5 z-50 hidden px-4 py-3 rounded-lg bg-slate-900 text-white text-sm font-semibold border-2 border-slate-700"></div>
+    <!-- Modale / Alerte Flat (aucun alert/confirm) -->
+    <div id="modalOverlay" class="hidden fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4">
+        <div class="w-full max-w-sm bg-white border-2 border-slate-900 rounded-xl p-6 text-center space-y-4">
+            <div id="modalIcon" class="w-12 h-12 mx-auto rounded-full bg-red-100 text-flat-danger flex items-center justify-center text-xl">
+                <i class="fa-solid fa-triangle-exclamation"></i>
+            </div>
+            <h3 id="modalTitle" class="text-lg font-extrabold text-slate-900">Information</h3>
+            <p id="modalText" class="text-sm text-slate-600 font-medium"></p>
+            <button id="modalCloseBtn" class="w-full py-2.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white font-bold text-sm cursor-pointer">
+                Retour au lobby
+            </button>
+        </div>
+    </div>
 
-    <!-- ==================== SCRIPT FIREBASE & LOGIQUE ==================== -->
-    <script type="module">
-        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-        import { getFirestore, doc, setDoc, getDoc, getDocs, updateDoc, deleteDoc, collection, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+    <!-- Notification toast -->
+    <div id="toast" class="fixed bottom-5 right-5 z-50 hidden px-4 py-2.5 rounded-lg bg-slate-900 text-white text-xs font-bold border-2 border-slate-700"></div>
 
-        // ---- Configuration Firebase fournie par l'environnement ----
-        const appId = typeof __app_id !== 'undefined' ? __app_id : 'dames-10x10-default';
-        const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : null;
+    <!-- ==================== LOGIQUE DU JEU & PEERJS ==================== -->
+    <script>
+        /* =========================================================
+           1. AUDIO FLAT (WEB AUDIO API)
+        ========================================================= */
+        let soundEnabled = true;
+        let audioCtx = null;
 
-        let app, auth, db;
-        if (firebaseConfig) {
-            app = initializeApp(firebaseConfig);
-            auth = getAuth(app);
-            db = getFirestore(app);
+        function playTone(freq, duration = 0.08, type = 'triangle', vol = 0.08) {
+            if (!soundEnabled) return;
+            try {
+                if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = type;
+                osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+                gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start();
+                osc.stop(audioCtx.currentTime + duration);
+            } catch (e) {}
         }
 
-        // ---- État global ----
-        let currentUser = null;
-        let currentPseudo = '';
-        let currentLobbyId = null;
-        let currentLobbyData = null;
-        let unsubLobbies = null;
-        let unsubActiveLobby = null;
+        const sfxMove = () => playTone(320, 0.07, 'sine', 0.07);
+        const sfxCapture = () => { playTone(520, 0.09, 'triangle', 0.09); setTimeout(() => playTone(260, 0.08, 'triangle', 0.08), 50); };
+        const sfxKing = () => { playTone(523, 0.1, 'sine', 0.09); setTimeout(() => playTone(659, 0.1, 'sine', 0.09), 90); setTimeout(() => playTone(784, 0.16, 'sine', 0.1), 180); };
+        const sfxWin = () => { [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => playTone(f, 0.15, 'triangle', 0.09), i * 100)); };
 
-        // État local de sélection du plateau
-        let selectedCell = null;     // { r, c }
-        let validMoves = [];         // Coups valides pour la pièce sélectionnée
-        let forcedChainCell = null;  // Si rafle en cours: { r, c }
+        document.getElementById('soundToggleBtn').addEventListener('click', () => {
+            soundEnabled = !soundEnabled;
+            document.getElementById('soundIcon').className = soundEnabled ? 'fa-solid fa-volume-high' : 'fa-solid fa-volume-xmark';
+            showToast(soundEnabled ? 'Sons activés' : 'Sons coupés');
+        });
 
-        // ---- Références DOM ----
-        const loginView = document.getElementById('loginView');
+        /* =========================================================
+           2. UTILITAIRES UI & NOTIFICATIONS
+        ========================================================= */
         const lobbyView = document.getElementById('lobbyView');
         const waitingView = document.getElementById('waitingView');
         const gameView = document.getElementById('gameView');
-        const headerUser = document.getElementById('headerUser');
-        const headerPseudo = document.getElementById('headerPseudo');
-        const authError = document.getElementById('authError');
-        const lobbyError = document.getElementById('lobbyError');
+        const lobbyAlert = document.getElementById('lobbyAlert');
+        const modalOverlay = document.getElementById('modalOverlay');
 
-        // ---- Chemins Firestore stricts ----
-        const lobbiesCol = () => collection(db, 'artifacts', appId, 'public', 'data', 'lobbies');
-        const lobbyDoc = (id) => doc(db, 'artifacts', appId, 'public', 'data', 'lobbies', id);
+        function showScreen(screen) {
+            lobbyView.classList.toggle('hidden', screen !== 'lobby');
+            waitingView.classList.toggle('hidden', screen !== 'waiting');
+            gameView.classList.toggle('hidden', screen !== 'game');
+        }
 
-        // ---- Notifications non-bloquantes ----
+        function setStatus(text, colorClass) {
+            document.getElementById('statusText').textContent = text;
+            document.getElementById('statusDot').className = `w-2.5 h-2.5 rounded-full ${colorClass}`;
+        }
+
         function showToast(msg) {
             const toast = document.getElementById('toast');
             toast.textContent = msg;
             toast.classList.remove('hidden');
-            setTimeout(() => toast.classList.add('hidden'), 3000);
+            clearTimeout(toast._t);
+            toast._t = setTimeout(() => toast.classList.add('hidden'), 2600);
+        }
+
+        function showLobbyAlert(msg) {
+            lobbyAlert.textContent = msg;
+            lobbyAlert.classList.remove('hidden');
+        }
+
+        function clearLobbyAlert() {
+            lobbyAlert.classList.add('hidden');
+        }
+
+        function showModal(title, text) {
+            document.getElementById('modalTitle').textContent = title;
+            document.getElementById('modalText').textContent = text;
+            modalOverlay.classList.remove('hidden');
+        }
+
+        document.getElementById('modalCloseBtn').addEventListener('click', () => {
+            modalOverlay.classList.add('hidden');
+            cleanupNetwork();
+            showScreen('lobby');
+            setStatus('Hors salon', 'bg-slate-400');
+        });
+
+        function copyText(text, successMsg) {
+            const ta = document.createElement('textarea');
+            ta.value = text;
+            ta.style.position = 'fixed';
+            ta.style.opacity = '0';
+            document.body.appendChild(ta);
+            ta.select();
+            try {
+                document.execCommand('copy');
+                showToast(successMsg);
+            } catch (e) {
+                showToast('Impossible de copier automatiquement.');
+            }
+            document.body.removeChild(ta);
         }
 
         function escapeHtml(str) {
@@ -361,83 +491,314 @@
             }[s]));
         }
 
-        // ---- Navigation entre écrans ----
-        function showScreen(screen) {
-            loginView.classList.add('hidden');
-            lobbyView.classList.add('hidden');
-            waitingView.classList.add('hidden');
-            gameView.classList.add('hidden');
-
-            if (screen === 'login') {
-                loginView.classList.remove('hidden');
-                headerUser.classList.add('hidden');
-                headerUser.classList.remove('flex');
-            } else {
-                headerUser.classList.remove('hidden');
-                headerUser.classList.add('flex');
-                if (screen === 'lobby') lobbyView.classList.remove('hidden');
-                if (screen === 'waiting') waitingView.classList.remove('hidden');
-                if (screen === 'game') gameView.classList.remove('hidden');
-            }
+        // Notation Manoury simplifiée (cases noires 1 à 50)
+        function toManoury(r, c) {
+            if ((r + c) % 2 === 0) return `${r + 1},${c + 1}`;
+            return String(r * 5 + Math.floor(c / 2) + 1);
         }
 
-        // ---- Utilitaires de plateau 10x10 ----
-        // 0 = vide, 1 = pion blanc, 2 = dame blanche, 3 = pion noir, 4 = dame noire
+        /* =========================================================
+           3. ÉTAT DU JEU & MULTIJOUEUR PEERJS
+        ========================================================= */
+        let peer = null;
+        let conn = null;
+        let roomCode = '';
+        let isLocalMode = false;
+        let myColor = 'white'; // 'white' (hôte) ou 'black' (invité)
+        let myPseudo = 'Joueur 1';
+        let opponentPseudo = 'Adversaire';
+
+        // État du plateau
+        let board = [];
+        let turn = 'white';
+        let gameStatus = 'playing'; // 'playing' | 'finished'
+        let winner = null;
+        let selectedCell = null;
+        let validMoves = [];
+        let forcedChainCell = null;
+        let lastMove = null; // { fromR, fromC, toR, toC }
+        let moveHistory = [];
+        let chatMessages = [];
+
         function createInitialBoard() {
-            const board = Array.from({ length: 10 }, () => Array(10).fill(0));
+            const b = Array.from({ length: 10 }, () => Array(10).fill(0));
             for (let r = 0; r < 10; r++) {
                 for (let c = 0; c < 10; c++) {
                     if ((r + c) % 2 === 1) {
-                        if (r < 4) board[r][c] = 3;      // Noirs en haut
-                        else if (r > 5) board[r][c] = 1; // Blancs en bas
+                        if (r < 4) b[r][c] = 3;      // Noirs en haut
+                        else if (r > 5) b[r][c] = 1; // Blancs en bas
                     }
                 }
             }
-            return board;
+            return b;
         }
 
-        function isWhitePiece(val) { return val === 1 || val === 2; }
-        function isBlackPiece(val) { return val === 3 || val === 4; }
-        function isKing(val) { return val === 2 || val === 4; }
-        function belongsToPlayer(val, color) {
-            return color === 'white' ? isWhitePiece(val) : isBlackPiece(val);
-        }
-        function isOpponent(val, color) {
-            return color === 'white' ? isBlackPiece(val) : isWhitePiece(val);
-        }
-        function inBounds(r, c) {
-            return r >= 0 && r < 10 && c >= 0 && c < 10;
+        function resetMatchState() {
+            board = createInitialBoard();
+            turn = 'white';
+            gameStatus = 'playing';
+            winner = null;
+            selectedCell = null;
+            validMoves = [];
+            forcedChainCell = null;
+            lastMove = null;
+            moveHistory = [];
+            renderHistory();
         }
 
-        function getCapturesForPiece(board, r, c, color) {
-            const val = board[r][c];
-            if (!belongsToPlayer(val, color)) return [];
-            const captures = [];
+        function getPseudoInput() {
+            const val = document.getElementById('pseudoInput').value.trim();
+            return val || 'Joueur';
+        }
+
+        // Pré-remplir le code si ?room=DAME-XXXX est présent dans l'URL
+        window.addEventListener('DOMContentLoaded', () => {
+            const params = new URLSearchParams(window.location.search);
+            const roomParam = params.get('room');
+            if (roomParam) {
+                document.getElementById('joinCodeInput').value = roomParam.toUpperCase();
+                showToast(`Code ${roomParam.toUpperCase()} détecté !`);
+            }
+        });
+
+        function cleanupNetwork() {
+            if (conn) {
+                try { conn.close(); } catch (e) {}
+                conn = null;
+            }
+            if (peer) {
+                try { peer.destroy(); } catch (e) {}
+                peer = null;
+            }
+            isLocalMode = false;
+        }
+
+        function sendNet(payload) {
+            if (!isLocalMode && conn && conn.open) {
+                conn.send(payload);
+            }
+        }
+
+        function generateRoomCode() {
+            const num = Math.floor(1000 + Math.random() * 9000);
+            return `DAME-${num}`;
+        }
+
+        function codeToPeerId(code) {
+            const clean = code.toUpperCase().replace(/[^A-Z0-9]/g, '');
+            const digits = clean.replace(/^DAME/, '');
+            return `damehub-${digits}`;
+        }
+
+        // ---- CRÉER UN SALON (HÔTE = BLANCS) ----
+        document.getElementById('createRoomBtn').addEventListener('click', () => {
+            clearLobbyAlert();
+            cleanupNetwork();
+            myPseudo = getPseudoInput();
+            myColor = 'white';
+            roomCode = generateRoomCode();
+            const peerId = codeToPeerId(roomCode);
+
+            const btn = document.getElementById('createRoomBtn');
+            btn.disabled = true;
+
+            try {
+                peer = new Peer(peerId);
+
+                peer.on('open', () => {
+                    btn.disabled = false;
+                    document.getElementById('displayRoomCode').textContent = roomCode;
+                    setStatus(`Salon ${roomCode}`, 'bg-amber-400');
+                    showScreen('waiting');
+                });
+
+                peer.on('connection', (incomingConn) => {
+                    if (conn) {
+                        incomingConn.close();
+                        return;
+                    }
+                    conn = incomingConn;
+                    setupConnectionHandlers();
+                });
+
+                peer.on('error', (err) => {
+                    btn.disabled = false;
+                    console.error('PeerJS error:', err);
+                    showLobbyAlert(`Erreur de connexion : ${err.type === 'unavailable-id' ? 'Code déjà utilisé, réessayez.' : err.message}`);
+                    cleanupNetwork();
+                    showScreen('lobby');
+                });
+            } catch (e) {
+                btn.disabled = false;
+                showLobbyAlert('Impossible d’initialiser PeerJS.');
+            }
+        });
+
+        // ---- REJOINDRE UN SALON (INVITÉ = NOIRS) ----
+        document.getElementById('joinRoomBtn').addEventListener('click', () => {
+            clearLobbyAlert();
+            const rawCode = document.getElementById('joinCodeInput').value.trim().toUpperCase();
+            if (!rawCode) {
+                showLobbyAlert('Veuillez entrer un code de salon (ex: DAME-4821).');
+                return;
+            }
+            cleanupNetwork();
+            myPseudo = getPseudoInput();
+            myColor = 'black';
+            roomCode = rawCode.startsWith('DAME-') ? rawCode : `DAME-${rawCode.replace(/\D/g, '')}`;
+            const targetPeerId = codeToPeerId(roomCode);
+
+            const btn = document.getElementById('joinRoomBtn');
+            btn.disabled = true;
+
+            try {
+                peer = new Peer();
+
+                peer.on('open', () => {
+                    conn = peer.connect(targetPeerId, { reliable: true });
+                    setupConnectionHandlers(() => { btn.disabled = false; });
+                });
+
+                peer.on('error', (err) => {
+                    btn.disabled = false;
+                    console.error('PeerJS join error:', err);
+                    showLobbyAlert('Salon introuvable ou adversaire déconnecté. Vérifiez le code.');
+                    cleanupNetwork();
+                });
+            } catch (e) {
+                btn.disabled = false;
+                showLobbyAlert('Impossible de rejoindre le salon.');
+            }
+        });
+
+        // ---- GESTION DE LA CONNEXION P2P ----
+        function setupConnectionHandlers(onConnectedCb = null) {
+            conn.on('open', () => {
+                if (onConnectedCb) onConnectedCb();
+                sendNet({ type: 'hello', pseudo: myPseudo });
+                startOnlineGame();
+            });
+
+            conn.on('data', (data) => {
+                if (!data || !data.type) return;
+                if (data.type === 'hello') {
+                    opponentPseudo = data.pseudo || 'Adversaire';
+                    renderGameView();
+                } else if (data.type === 'move') {
+                    applyRemoteMove(data.move);
+                } else if (data.type === 'chat') {
+                    addChatMessage(data.sender, data.text, false);
+                } else if (data.type === 'resign') {
+                    gameStatus = 'finished';
+                    winner = myColor;
+                    sfxWin();
+                    showToast(`${opponentPseudo} a abandonné !`);
+                    renderGameView();
+                } else if (data.type === 'rematch') {
+                    resetMatchState();
+                    showToast('Nouvelle partie démarrée !');
+                    renderGameView();
+                }
+            });
+
+            conn.on('close', () => {
+                if (!isLocalMode && !gameView.classList.contains('hidden')) {
+                    showModal('Adversaire déconnecté', 'La connexion avec votre adversaire a été interrompue.');
+                }
+            });
+
+            conn.on('error', () => {
+                if (!isLocalMode && !gameView.classList.contains('hidden')) {
+                    showModal('Erreur réseau', 'La liaison P2P a rencontré une erreur.');
+                }
+            });
+        }
+
+        function startOnlineGame() {
+            isLocalMode = false;
+            chatMessages = [];
+            renderChat();
+            resetMatchState();
+            document.getElementById('chatContainer').classList.remove('hidden');
+            setStatus(`En ligne • ${roomCode}`, 'bg-flat-success');
+            showScreen('game');
+            renderGameView();
+        }
+
+        // ---- MODE LOCAL (2 JOUEURS) ----
+        document.getElementById('localModeBtn').addEventListener('click', () => {
+            clearLobbyAlert();
+            cleanupNetwork();
+            isLocalMode = true;
+            myColor = 'white';
+            myPseudo = document.getElementById('pseudoInput').value.trim() || 'Blancs';
+            opponentPseudo = 'Noirs';
+            chatMessages = [];
+            resetMatchState();
+            document.getElementById('chatContainer').classList.add('hidden');
+            setStatus('Mode Local (2J)', 'bg-flat-primary');
+            showScreen('game');
+            renderGameView();
+        });
+
+        // ---- BOUTONS COPIER & ANNULER ----
+        document.getElementById('copyCodeBtn').addEventListener('click', () => {
+            copyText(roomCode, `Code ${roomCode} copié !`);
+        });
+
+        document.getElementById('copyLinkBtn').addEventListener('click', () => {
+            const url = new URL(window.location.href);
+            url.searchParams.set('room', roomCode);
+            copyText(url.toString(), 'Lien d’invitation copié !');
+        });
+
+        document.getElementById('cancelWaitingBtn').addEventListener('click', () => {
+            cleanupNetwork();
+            setStatus('Hors salon', 'bg-slate-400');
+            showScreen('lobby');
+        });
+
+        /* =========================================================
+           4. RÈGLES DES DAMES FRANÇAISES (10x10)
+        ========================================================= */
+        const isWhite = (v) => v === 1 || v === 2;
+        const isBlack = (v) => v === 3 || v === 4;
+        const isKing = (v) => v === 2 || v === 4;
+        const isMine = (v, color) => (color === 'white' ? isWhite(v) : isBlack(v));
+        const isEnemy = (v, color) => (color === 'white' ? isBlack(v) : isWhite(v));
+        const inBounds = (r, c) => r >= 0 && r < 10 && c >= 0 && c < 10;
+
+        function getCapturesFrom(b, r, c, color) {
+            const val = b[r][c];
+            if (!isMine(val, color)) return [];
             const dirs = [[-1, -1], [-1, 1], [1, -1], [1, 1]];
+            const caps = [];
 
             if (!isKing(val)) {
+                // Prise dans les 4 diagonales (avant et arrière)
                 for (const [dr, dc] of dirs) {
                     const mr = r + dr, mc = c + dc;
                     const jr = r + dr * 2, jc = c + dc * 2;
-                    if (inBounds(jr, jc) && isOpponent(board[mr][mc], color) && board[jr][jc] === 0) {
-                        captures.push({ fromR: r, fromC: c, toR: jr, toC: jc, capR: mr, capC: mc });
+                    if (inBounds(jr, jc) && isEnemy(b[mr][mc], color) && b[jr][jc] === 0) {
+                        caps.push({ fromR: r, fromC: c, toR: jr, toC: jc, capR: mr, capC: mc });
                     }
                 }
             } else {
+                // Dame à longue portée
                 for (const [dr, dc] of dirs) {
                     let step = 1;
-                    let enemy = null;
+                    let enemyPos = null;
                     while (true) {
                         const nr = r + dr * step;
                         const nc = c + dc * step;
                         if (!inBounds(nr, nc)) break;
-                        const cellVal = board[nr][nc];
-                        if (cellVal === 0) {
-                            if (enemy) {
-                                captures.push({ fromR: r, fromC: c, toR: nr, toC: nc, capR: enemy.r, capC: enemy.c });
+                        const cell = b[nr][nc];
+                        if (cell === 0) {
+                            if (enemyPos) {
+                                caps.push({ fromR: r, fromC: c, toR: nr, toC: nc, capR: enemyPos.r, capC: enemyPos.c });
                             }
-                        } else if (isOpponent(cellVal, color) && !enemy) {
-                            enemy = { r: nr, c: nc };
+                        } else if (isEnemy(cell, color) && !enemyPos) {
+                            enemyPos = { r: nr, c: nc };
                         } else {
                             break;
                         }
@@ -445,19 +806,34 @@
                     }
                 }
             }
-            return captures;
+            return caps;
         }
 
-        function getSimpleMovesForPiece(board, r, c, color) {
-            const val = board[r][c];
-            if (!belongsToPlayer(val, color)) return [];
+        function getMaxCaptureDepth(b, r, c, color) {
+            const caps = getCapturesFrom(b, r, c, color);
+            if (caps.length === 0) return 0;
+            let best = 0;
+            for (const m of caps) {
+                const clone = b.map(row => [...row]);
+                clone[m.toR][m.toC] = clone[m.fromR][m.fromC];
+                clone[m.fromR][m.fromC] = 0;
+                clone[m.capR][m.capC] = 0;
+                const depth = 1 + getMaxCaptureDepth(clone, m.toR, m.toC, color);
+                if (depth > best) best = depth;
+            }
+            return best;
+        }
+
+        function getSimpleMovesFrom(b, r, c, color) {
+            const val = b[r][c];
+            if (!isMine(val, color)) return [];
             const moves = [];
 
             if (!isKing(val)) {
-                const forwardDr = color === 'white' ? -1 : 1;
+                const dr = color === 'white' ? -1 : 1;
                 for (const dc of [-1, 1]) {
-                    const nr = r + forwardDr, nc = c + dc;
-                    if (inBounds(nr, nc) && board[nr][nc] === 0) {
+                    const nr = r + dr, nc = c + dc;
+                    if (inBounds(nr, nc) && b[nr][nc] === 0) {
                         moves.push({ fromR: r, fromC: c, toR: nr, toC: nc, capR: null, capC: null });
                     }
                 }
@@ -468,7 +844,7 @@
                     while (true) {
                         const nr = r + dr * step;
                         const nc = c + dc * step;
-                        if (!inBounds(nr, nc) || board[nr][nc] !== 0) break;
+                        if (!inBounds(nr, nc) || b[nr][nc] !== 0) break;
                         moves.push({ fromR: r, fromC: c, toR: nr, toC: nc, capR: null, capC: null });
                         step++;
                     }
@@ -477,370 +853,159 @@
             return moves;
         }
 
-        function getAllLegalMoves(board, color, chainCell = null) {
+        // Retourne tous les coups légaux en respectant la prise majoritaire obligatoire
+        function getAllLegalMoves(b, color, chainCell = null) {
             if (chainCell) {
-                return getCapturesForPiece(board, chainCell.r, chainCell.c, color);
+                const caps = getCapturesFrom(b, chainCell.r, chainCell.c, color);
+                if (caps.length === 0) return [];
+                let maxD = 0;
+                const scored = caps.map(m => {
+                    const clone = b.map(row => [...row]);
+                    clone[m.toR][m.toC] = clone[m.fromR][m.fromC];
+                    clone[m.fromR][m.fromC] = 0;
+                    clone[m.capR][m.capC] = 0;
+                    const d = 1 + getMaxCaptureDepth(clone, m.toR, m.toC, color);
+                    if (d > maxD) maxD = d;
+                    return { m, d };
+                });
+                return scored.filter(s => s.d === maxD).map(s => s.m);
             }
-            let captures = [];
+
+            let maxDepth = 0;
+            let bestCaps = [];
             let simples = [];
+
             for (let r = 0; r < 10; r++) {
                 for (let c = 0; c < 10; c++) {
-                    if (belongsToPlayer(board[r][c], color)) {
-                        captures = captures.concat(getCapturesForPiece(board, r, c, color));
-                        simples = simples.concat(getSimpleMovesForPiece(board, r, c, color));
+                    if (!isMine(b[r][c], color)) continue;
+                    const caps = getCapturesFrom(b, r, c, color);
+                    if (caps.length > 0) {
+                        for (const m of caps) {
+                            const clone = b.map(row => [...row]);
+                            clone[m.toR][m.toC] = clone[m.fromR][m.fromC];
+                            clone[m.fromR][m.fromC] = 0;
+                            clone[m.capR][m.capC] = 0;
+                            const d = 1 + getMaxCaptureDepth(clone, m.toR, m.toC, color);
+                            if (d > maxDepth) {
+                                maxDepth = d;
+                                bestCaps = [m];
+                            } else if (d === maxDepth) {
+                                bestCaps.push(m);
+                            }
+                        }
+                    } else if (maxDepth === 0) {
+                        simples = simples.concat(getSimpleMovesFrom(b, r, c, color));
                     }
                 }
             }
-            return captures.length > 0 ? captures : simples;
+            return maxDepth > 0 ? bestCaps : simples;
         }
 
-        function countPieces(board) {
+        function countPieces(b) {
             let white = 0, black = 0;
             for (let r = 0; r < 10; r++) {
                 for (let c = 0; c < 10; c++) {
-                    if (isWhitePiece(board[r][c])) white++;
-                    if (isBlackPiece(board[r][c])) black++;
+                    if (isWhite(b[r][c])) white++;
+                    if (isBlack(b[r][c])) black++;
                 }
             }
             return { white, black };
         }
 
-        // ---- 1. CONNEXION RAPIDE ----
-        document.getElementById('loginForm').addEventListener('submit', async (e) => {
-            e.preventDefault();
-            const pseudo = document.getElementById('pseudoInput').value.trim();
-            if (!pseudo) return;
-            authError.classList.add('hidden');
-
-            if (!firebaseConfig || !auth || !db) {
-                authError.textContent = "Configuration Firebase introuvable dans cet environnement.";
-                authError.classList.remove('hidden');
-                return;
-            }
-
-            const btn = document.getElementById('loginBtn');
-            btn.disabled = true;
-
-            try {
-                if (!auth.currentUser) {
-                    if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
-                        await signInWithCustomToken(auth, __initial_auth_token);
-                    } else {
-                        await signInAnonymously(auth);
-                    }
-                }
-                currentUser = auth.currentUser;
-                currentPseudo = pseudo;
-                headerPseudo.textContent = pseudo;
-
-                subscribeLobbies();
-                showScreen('lobby');
-                showToast(`Connecté en tant que ${pseudo}`);
-            } catch (err) {
-                console.error("Erreur d'authentification:", err);
-                authError.textContent = "Erreur de connexion : " + err.message;
-                authError.classList.remove('hidden');
-            } finally {
-                btn.disabled = false;
-            }
-        });
-
-        document.getElementById('logoutBtn').addEventListener('click', async () => {
-            if (currentLobbyId) await leaveCurrentLobby(true);
-            if (unsubLobbies) { unsubLobbies(); unsubLobbies = null; }
-            currentPseudo = '';
-            showScreen('login');
-        });
-
-        // ---- 2. LISTE DES LOBBIES EN TEMPS RÉEL ----
-        function subscribeLobbies() {
-            if (!currentUser) return;
-            if (unsubLobbies) unsubLobbies();
-            lobbyError.classList.add('hidden');
-
-            unsubLobbies = onSnapshot(lobbiesCol(), (snapshot) => {
-                const lobbies = [];
-                snapshot.forEach(d => lobbies.push({ id: d.id, ...d.data() }));
-                renderLobbiesList(lobbies);
-            }, (err) => {
-                console.error("Erreur écoute lobbies:", err);
-                lobbyError.textContent = "Impossible de charger les lobbies en temps réel : " + err.message;
-                lobbyError.classList.remove('hidden');
-            });
+        /* =========================================================
+           5. RENDU DU PLATEAU & INTERACTIONS
+        ========================================================= */
+        function canInteractNow() {
+            if (gameStatus !== 'playing') return false;
+            return isLocalMode || turn === myColor;
         }
 
-        // Bouton Rafraîchir de secours
-        document.getElementById('refreshLobbiesBtn').addEventListener('click', async () => {
-            if (!currentUser) return;
-            try {
-                const snap = await getDocs(lobbiesCol());
-                const lobbies = [];
-                snap.forEach(d => lobbies.push({ id: d.id, ...d.data() }));
-                renderLobbiesList(lobbies);
-                showToast("Liste des lobbies rafraîchie !");
-            } catch (err) {
-                console.error(err);
-                showToast("Erreur lors du rafraîchissement.");
-            }
-        });
-
-        function renderLobbiesList(lobbies) {
-            const container = document.getElementById('lobbiesList');
-            document.getElementById('lobbiesCount').textContent = lobbies.length;
-
-            if (lobbies.length === 0) {
-                container.innerHTML = `
-                    <div class="text-center py-8">
-                        <p class="text-sm font-semibold text-slate-600">Aucun lobby ouvert pour le moment.</p>
-                        <p class="text-xs text-slate-400 mt-1">Créez le premier salon ci-dessus !</p>
-                    </div>
-                `;
-                return;
-            }
-
-            // Trier en mémoire : "waiting" en premier, puis les plus récents
-            lobbies.sort((a, b) => {
-                if (a.status === 'waiting' && b.status !== 'waiting') return -1;
-                if (a.status !== 'waiting' && b.status === 'waiting') return 1;
-                return (b.createdAt || 0) - (a.createdAt || 0);
-            });
-
-            container.innerHTML = lobbies.map(l => {
-                const isWaiting = l.status === 'waiting';
-                const playerCount = l.blackUid ? 2 : 1;
-                const isMine = l.whiteUid === currentUser.uid;
-                const badgeClass = isWaiting
-                    ? 'bg-emerald-100 text-emerald-800 border-emerald-300'
-                    : 'bg-amber-100 text-amber-800 border-amber-300';
-                const badgeText = isWaiting ? 'En attente' : (l.status === 'finished' ? 'Terminée' : 'En cours');
-
-                return `
-                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-lg border-2 ${isMine ? 'border-flat-primary bg-blue-50' : 'border-slate-200 bg-slate-50'}">
-                        <div class="space-y-1">
-                            <div class="flex items-center gap-2 flex-wrap">
-                                <span class="font-extrabold text-base text-slate-900">${escapeHtml(l.name || 'Salon de ' + l.whiteName)}</span>
-                                <span class="px-2 py-0.5 rounded text-xs font-bold border ${badgeClass}">${badgeText}</span>
-                            </div>
-                            <p class="text-xs font-medium text-slate-500">
-                                <i class="fa-solid fa-user mr-1"></i>Créé par <strong class="text-slate-700">${escapeHtml(l.whiteName)}</strong>
-                                &nbsp;•&nbsp;
-                                <i class="fa-solid fa-users mr-1"></i><strong class="text-slate-700">${playerCount}/2</strong> joueurs
-                            </p>
-                        </div>
-                        <div class="flex items-center gap-2">
-                            ${isWaiting && !isMine ? `
-                                <button data-join="${l.id}" class="join-lobby-btn px-4 py-2 rounded-lg bg-flat-primary hover:bg-flat-primaryDark text-white text-sm font-bold transition-colors cursor-pointer">
-                                    Rejoindre
-                                </button>
-                            ` : isMine && isWaiting ? `
-                                <button data-reopen="${l.id}" class="reopen-lobby-btn px-4 py-2 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-800 text-sm font-bold transition-colors cursor-pointer">
-                                    Ouvrir
-                                </button>
-                            ` : `
-                                <span class="px-3 py-1.5 rounded-lg bg-slate-200 text-slate-500 text-xs font-bold">Complet</span>
-                            `}
-                        </div>
-                    </div>
-                `;
-            }).join('');
-
-            container.querySelectorAll('.join-lobby-btn').forEach(btn => {
-                btn.addEventListener('click', () => joinLobby(btn.dataset.join));
-            });
-            container.querySelectorAll('.reopen-lobby-btn').forEach(btn => {
-                btn.addEventListener('click', () => enterLobby(btn.dataset.reopen));
-            });
-        }
-
-        // ---- 3. CRÉER / REJOINDRE UN LOBBY ----
-        document.getElementById('createLobbyForm').addEventListener('submit', async (e) => {
-            e.preventDefault();
-            if (!currentUser) return;
-            const customName = document.getElementById('lobbyNameInput').value.trim();
-            const lobbyName = customName || `Salon de ${currentPseudo}`;
-            const lid = 'lobby_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
-
-            const btn = document.getElementById('createLobbyBtn');
-            btn.disabled = true;
-
-            try {
-                await setDoc(lobbyDoc(lid), {
-                    name: lobbyName,
-                    status: 'waiting',
-                    boardJson: JSON.stringify(createInitialBoard()),
-                    turn: 'white',
-                    whiteUid: currentUser.uid,
-                    whiteName: currentPseudo,
-                    blackUid: null,
-                    blackName: null,
-                    winner: null,
-                    createdAt: Date.now()
-                });
-                document.getElementById('lobbyNameInput').value = '';
-                enterLobby(lid);
-                showToast("Lobby créé ! En attente d'un adversaire.");
-            } catch (err) {
-                console.error("Erreur création lobby:", err);
-                showToast("Erreur lors de la création du lobby.");
-            } finally {
-                btn.disabled = false;
-            }
-        });
-
-        async function joinLobby(lid) {
-            if (!currentUser) return;
-            try {
-                const snap = await getDoc(lobbyDoc(lid));
-                if (!snap.exists() || snap.data().status !== 'waiting') {
-                    showToast("Ce lobby n'est plus disponible.");
-                    return;
-                }
-                await updateDoc(lobbyDoc(lid), {
-                    blackUid: currentUser.uid,
-                    blackName: currentPseudo,
-                    status: 'playing'
-                });
-                enterLobby(lid);
-            } catch (err) {
-                console.error("Erreur pour rejoindre:", err);
-                showToast("Impossible de rejoindre ce lobby.");
-            }
-        }
-
-        function enterLobby(lid) {
-            currentLobbyId = lid;
-            selectedCell = null;
-            validMoves = [];
-            forcedChainCell = null;
-
-            if (unsubActiveLobby) unsubActiveLobby();
-            unsubActiveLobby = onSnapshot(lobbyDoc(lid), (snap) => {
-                if (!snap.exists()) {
-                    showToast("Le lobby a été fermé.");
-                    leaveCurrentLobby(false);
-                    return;
-                }
-                currentLobbyData = snap.data();
-
-                if (currentLobbyData.status === 'waiting') {
-                    document.getElementById('waitingLobbyTitle').textContent = currentLobbyData.name || 'Salon en attente';
-                    showScreen('waiting');
-                } else {
-                    showScreen('game');
-                    renderGameView();
-                }
-            }, (err) => {
-                console.error("Erreur suivi lobby:", err);
-                showToast("Erreur de synchronisation du salon.");
-            });
-        }
-
-        async function leaveCurrentLobby(updateDb = true) {
-            if (unsubActiveLobby) { unsubActiveLobby(); unsubActiveLobby = null; }
-            const oldLid = currentLobbyId;
-            currentLobbyId = null;
-            currentLobbyData = null;
-            selectedCell = null;
-            validMoves = [];
-            forcedChainCell = null;
-
-            if (updateDb && oldLid && currentUser) {
-                try {
-                    await deleteDoc(lobbyDoc(oldLid));
-                } catch (err) {
-                    console.error("Erreur suppression lobby:", err);
-                }
-            }
-            showScreen('lobby');
-        }
-
-        document.getElementById('cancelLobbyBtn').addEventListener('click', () => leaveCurrentLobby(true));
-        document.getElementById('leaveGameBtn').addEventListener('click', () => leaveCurrentLobby(true));
-
-        document.getElementById('rematchBtn').addEventListener('click', async () => {
-            if (!currentLobbyId) return;
-            await updateDoc(lobbyDoc(currentLobbyId), {
-                boardJson: JSON.stringify(createInitialBoard()),
-                turn: 'white',
-                status: 'playing',
-                winner: null
-            });
-            selectedCell = null;
-            validMoves = [];
-            forcedChainCell = null;
-        });
-
-        // ---- 4. RENDU DU JEU 10x10 ----
         function renderGameView() {
-            if (!currentLobbyData) return;
-            const board = JSON.parse(currentLobbyData.boardJson);
-            const myColor = currentLobbyData.whiteUid === currentUser.uid ? 'white' : 'black';
-            const opponentName = myColor === 'white' ? currentLobbyData.blackName : currentLobbyData.whiteName;
-            const isMyTurn = currentLobbyData.status === 'playing' && currentLobbyData.turn === myColor;
             const counts = countPieces(board);
+            const activeColor = isLocalMode ? turn : myColor;
+            const myTurn = canInteractNow();
 
-            document.getElementById('gameLobbyName').textContent = currentLobbyData.name || 'Partie de dames';
-            document.getElementById('whiteName').textContent = currentLobbyData.whiteName || '...';
-            document.getElementById('blackName').textContent = currentLobbyData.blackName || '...';
+            // Pseudos
+            const whiteLabel = isLocalMode ? 'Joueur 1 (Blancs)' : (myColor === 'white' ? `${myPseudo} (Vous)` : opponentPseudo);
+            const blackLabel = isLocalMode ? 'Joueur 2 (Noirs)' : (myColor === 'black' ? `${myPseudo} (Vous)` : opponentPseudo);
+            document.getElementById('whiteName').textContent = whiteLabel;
+            document.getElementById('blackName').textContent = blackLabel;
             document.getElementById('whiteCount').textContent = counts.white;
             document.getElementById('blackCount').textContent = counts.black;
 
-            const cardWhite = document.getElementById('cardWhite');
-            const cardBlack = document.getElementById('cardBlack');
-            cardWhite.classList.toggle('border-flat-primary', currentLobbyData.turn === 'white' && currentLobbyData.status === 'playing');
-            cardBlack.classList.toggle('border-flat-primary', currentLobbyData.turn === 'black' && currentLobbyData.status === 'playing');
+            document.getElementById('cardWhite').classList.toggle('border-flat-primary', turn === 'white' && gameStatus === 'playing');
+            document.getElementById('cardBlack').classList.toggle('border-flat-primary', turn === 'black' && gameStatus === 'playing');
 
             const turnBanner = document.getElementById('turnBanner');
             const rematchBtn = document.getElementById('rematchBtn');
-            const moveHintBox = document.getElementById('moveHintBox');
+            const resignBtn = document.getElementById('resignBtn');
 
-            if (currentLobbyData.status === 'finished') {
-                const iWon = currentLobbyData.winner === myColor;
-                turnBanner.textContent = iWon ? 'Victoire ! Vous avez gagné' : 'Défaite ! Partie terminée';
-                turnBanner.className = iWon
-                    ? 'p-3.5 rounded-lg text-center font-extrabold text-sm uppercase tracking-wide border-2 border-flat-success bg-emerald-100 text-emerald-900'
-                    : 'p-3.5 rounded-lg text-center font-extrabold text-sm uppercase tracking-wide border-2 border-flat-danger bg-red-100 text-red-900';
+            if (gameStatus === 'finished') {
                 rematchBtn.classList.remove('hidden');
+                resignBtn.classList.add('hidden');
+                if (isLocalMode) {
+                    turnBanner.textContent = winner === 'white' ? 'Victoire des Blancs !' : 'Victoire des Noirs !';
+                    turnBanner.className = 'w-full p-3 rounded-lg text-center font-extrabold text-sm uppercase tracking-wide border-2 border-flat-success bg-emerald-100 text-emerald-900';
+                } else {
+                    const iWon = winner === myColor;
+                    turnBanner.textContent = iWon ? 'Victoire ! Vous avez gagné' : 'Défaite ! Partie terminée';
+                    turnBanner.className = iWon
+                        ? 'w-full p-3 rounded-lg text-center font-extrabold text-sm uppercase tracking-wide border-2 border-flat-success bg-emerald-100 text-emerald-900'
+                        : 'w-full p-3 rounded-lg text-center font-extrabold text-sm uppercase tracking-wide border-2 border-flat-danger bg-red-100 text-red-900';
+                }
             } else {
                 rematchBtn.classList.add('hidden');
-                if (isMyTurn) {
+                resignBtn.classList.remove('hidden');
+                if (isLocalMode) {
+                    turnBanner.textContent = turn === 'white' ? 'Tour des Blancs' : 'Tour des Noirs';
+                    turnBanner.className = 'w-full p-3 rounded-lg text-center font-extrabold text-sm uppercase tracking-wide border-2 border-flat-primary bg-blue-100 text-blue-900';
+                } else if (myTurn) {
                     turnBanner.textContent = 'À ton tour !';
-                    turnBanner.className = 'p-3.5 rounded-lg text-center font-extrabold text-sm uppercase tracking-wide border-2 border-flat-primary bg-blue-100 text-blue-900';
+                    turnBanner.className = 'w-full p-3 rounded-lg text-center font-extrabold text-sm uppercase tracking-wide border-2 border-flat-primary bg-blue-100 text-blue-900';
                 } else {
-                    turnBanner.textContent = `Tour de ${opponentName || 'l\'adversaire'}`;
-                    turnBanner.className = 'p-3.5 rounded-lg text-center font-extrabold text-sm uppercase tracking-wide border-2 border-slate-300 bg-slate-100 text-slate-600';
+                    turnBanner.textContent = `Tour de ${opponentPseudo}`;
+                    turnBanner.className = 'w-full p-3 rounded-lg text-center font-extrabold text-sm uppercase tracking-wide border-2 border-slate-300 bg-slate-100 text-slate-600';
                 }
             }
 
-            const allLegal = isMyTurn ? getAllLegalMoves(board, myColor, forcedChainCell) : [];
-            const mustCapture = allLegal.some(m => m.capR !== null);
-            if (isMyTurn && forcedChainCell) {
-                moveHintBox.textContent = 'Prise multiple (rafle) ! Continuez avec le même pion.';
-                moveHintBox.classList.remove('hidden');
-            } else if (isMyTurn && mustCapture) {
-                moveHintBox.textContent = 'Prise obligatoire !';
-                moveHintBox.classList.remove('hidden');
+            const legalMoves = myTurn ? getAllLegalMoves(board, turn, forcedChainCell) : [];
+            const mustCapture = legalMoves.some(m => m.capR !== null);
+            const forcedPieces = new Set(mustCapture ? legalMoves.map(m => `${m.fromR},${m.fromC}`) : []);
+
+            const hintBox = document.getElementById('moveHintBox');
+            if (myTurn && forcedChainCell) {
+                hintBox.textContent = 'Rafle en cours ! Continuez la prise avec le même pion.';
+                hintBox.classList.remove('hidden');
+            } else if (myTurn && mustCapture) {
+                hintBox.textContent = 'Prise majoritaire obligatoire ! Les pièces en surbrillance orange doivent jouer.';
+                hintBox.classList.remove('hidden');
             } else {
-                moveHintBox.classList.add('hidden');
+                hintBox.classList.add('hidden');
             }
 
+            // Dessin du plateau 10x10 (retourné pour le joueur Noir en ligne)
             const boardEl = document.getElementById('board');
             boardEl.innerHTML = '';
-
-            // Retournement automatique du plateau pour le joueur noir
-            const rows = myColor === 'black' ? [...Array(10).keys()].reverse() : [...Array(10).keys()];
-            const cols = myColor === 'black' ? [...Array(10).keys()].reverse() : [...Array(10).keys()];
+            const flip = !isLocalMode && activeColor === 'black';
+            const rows = flip ? [...Array(10).keys()].reverse() : [...Array(10).keys()];
+            const cols = flip ? [...Array(10).keys()].reverse() : [...Array(10).keys()];
 
             for (const r of rows) {
                 for (const c of cols) {
                     const isDark = (r + c) % 2 === 1;
                     const cell = document.createElement('div');
-                    cell.className = `cell ${isDark ? 'bg-flat-boardDark' : 'bg-flat-boardLight'}`;
-                    const val = board[r][c];
+                    let cls = `cell ${isDark ? 'bg-flat-boardDark' : 'bg-flat-boardLight'}`;
+                    if (lastMove) {
+                        if (lastMove.fromR === r && lastMove.fromC === c) cls += ' cell-last-from';
+                        if (lastMove.toR === r && lastMove.toC === c) cls += ' cell-last-to';
+                    }
+                    cell.className = cls;
 
-                    const moveTarget = validMoves.find(m => m.toR === r && m.toC === c);
-                    if (moveTarget) {
-                        if (moveTarget.capR !== null) {
+                    const val = board[r][c];
+                    const targetMove = validMoves.find(m => m.toR === r && m.toC === c);
+
+                    if (targetMove) {
+                        if (targetMove.capR !== null) {
                             const ring = document.createElement('div');
                             ring.className = 'capture-ring';
                             cell.appendChild(ring);
@@ -850,20 +1015,21 @@
                             cell.appendChild(dot);
                         }
                         cell.style.cursor = 'pointer';
-                        cell.addEventListener('click', () => executeMove(board, moveTarget, myColor));
+                        cell.addEventListener('click', () => playMove(targetMove, true));
                     }
 
                     if (val !== 0) {
                         const piece = document.createElement('div');
                         const isSelected = selectedCell && selectedCell.r === r && selectedCell.c === c;
-                        piece.className = `piece ${isWhitePiece(val) ? 'piece-white' : 'piece-black'} ${isSelected ? 'piece-selected' : ''}`;
+                        const isForced = forcedPieces.has(`${r},${c}`) && !isSelected;
+                        piece.className = `piece ${isWhite(val) ? 'piece-white' : 'piece-black'} ${isSelected ? 'piece-selected' : ''} ${isForced ? 'piece-forced' : ''}`;
                         if (isKing(val)) {
                             piece.innerHTML = '<i class="fa-solid fa-crown text-xs sm:text-sm text-amber-400"></i>';
                         }
-                        if (isMyTurn && belongsToPlayer(val, myColor)) {
+                        if (myTurn && isMine(val, turn)) {
                             piece.addEventListener('click', (e) => {
                                 e.stopPropagation();
-                                selectPiece(board, r, c, myColor);
+                                selectPiece(r, c, legalMoves);
                             });
                         }
                         cell.appendChild(piece);
@@ -874,74 +1040,164 @@
             }
         }
 
-        function selectPiece(board, r, c, myColor) {
+        function selectPiece(r, c, legalMoves) {
             if (forcedChainCell && (forcedChainCell.r !== r || forcedChainCell.c !== c)) {
-                showToast('Vous devez continuer la prise avec le même pion.');
+                showToast('Vous devez continuer la rafle avec la même pièce.');
                 return;
             }
-            const legal = getAllLegalMoves(board, myColor, forcedChainCell);
-            const pieceMoves = legal.filter(m => m.fromR === r && m.fromC === c);
-            if (pieceMoves.length === 0) {
+            const movesForPiece = legalMoves.filter(m => m.fromR === r && m.fromC === c);
+            if (movesForPiece.length === 0) {
                 selectedCell = null;
                 validMoves = [];
             } else {
                 selectedCell = { r, c };
-                validMoves = pieceMoves;
+                validMoves = movesForPiece;
             }
             renderGameView();
         }
 
-        async function executeMove(board, move, myColor) {
-            const newBoard = board.map(row => [...row]);
-            const pieceVal = newBoard[move.fromR][move.fromC];
-            newBoard[move.fromR][move.fromC] = 0;
+        function playMove(move, isLocalAction) {
+            const color = turn;
+            const pieceVal = board[move.fromR][move.fromC];
+            board[move.fromR][move.fromC] = 0;
 
+            let captured = false;
             if (move.capR !== null) {
-                newBoard[move.capR][move.capC] = 0;
+                board[move.capR][move.capC] = 0;
+                captured = true;
             }
 
-            newBoard[move.toR][move.toC] = pieceVal;
+            board[move.toR][move.toC] = pieceVal;
+            lastMove = { fromR: move.fromR, fromC: move.fromC, toR: move.toR, toC: move.toC };
 
-            // Prise multiple (rafle)
-            if (move.capR !== null) {
-                const moreCaptures = getCapturesForPiece(newBoard, move.toR, move.toC, myColor);
-                if (moreCaptures.length > 0) {
+            // Ajout historique
+            const sep = captured ? '×' : '→';
+            const tag = color === 'white' ? 'B' : 'N';
+            moveHistory.push(`[${tag}] ${toManoury(move.fromR, move.fromC)}${sep}${toManoury(move.toR, move.toC)}`);
+            renderHistory();
+
+            if (isLocalAction) {
+                sendNet({ type: 'move', move });
+            }
+
+            // Vérifier si rafle continue
+            if (captured) {
+                const moreCaps = getCapturesFrom(board, move.toR, move.toC, color);
+                if (moreCaps.length > 0) {
                     forcedChainCell = { r: move.toR, c: move.toC };
                     selectedCell = { r: move.toR, c: move.toC };
-                    validMoves = moreCaptures;
-                    await updateDoc(lobbyDoc(currentLobbyId), {
-                        boardJson: JSON.stringify(newBoard)
-                    });
+                    validMoves = getAllLegalMoves(board, color, forcedChainCell);
+                    sfxCapture();
+                    renderGameView();
                     return;
                 }
             }
 
-            // Promotion en Dame
-            if (pieceVal === 1 && move.toR === 0) newBoard[move.toR][move.toC] = 2;
-            if (pieceVal === 3 && move.toR === 9) newBoard[move.toR][move.toC] = 4;
+            // Promotion en Dame en fin de coup uniquement
+            let promoted = false;
+            if (pieceVal === 1 && move.toR === 0) {
+                board[move.toR][move.toC] = 2;
+                promoted = true;
+            }
+            if (pieceVal === 3 && move.toR === 9) {
+                board[move.toR][move.toC] = 4;
+                promoted = true;
+            }
 
             forcedChainCell = null;
             selectedCell = null;
             validMoves = [];
 
-            const nextTurn = myColor === 'white' ? 'black' : 'white';
-            const counts = countPieces(newBoard);
-            const nextMoves = getAllLegalMoves(newBoard, nextTurn, null);
+            // Changement de tour & détection de victoire
+            turn = color === 'white' ? 'black' : 'white';
+            const counts = countPieces(board);
+            const nextLegal = getAllLegalMoves(board, turn, null);
 
-            let status = 'playing';
-            let winner = null;
-            if (counts[nextTurn] === 0 || nextMoves.length === 0) {
-                status = 'finished';
-                winner = myColor;
+            if (counts[turn] === 0 || nextLegal.length === 0) {
+                gameStatus = 'finished';
+                winner = color;
+                sfxWin();
+            } else if (promoted) {
+                sfxKing();
+            } else if (captured) {
+                sfxCapture();
+            } else {
+                sfxMove();
             }
 
-            await updateDoc(lobbyDoc(currentLobbyId), {
-                boardJson: JSON.stringify(newBoard),
-                turn: nextTurn,
-                status,
-                winner
-            });
+            renderGameView();
         }
+
+        function applyRemoteMove(move) {
+            playMove(move, false);
+        }
+
+        function renderHistory() {
+            const list = document.getElementById('historyList');
+            if (moveHistory.length === 0) {
+                list.innerHTML = '<p class="text-slate-400 italic text-center py-6">Aucun coup joué</p>';
+                return;
+            }
+            list.innerHTML = moveHistory.slice(-20).map((entry, idx) =>
+                `<div class="px-2 py-0.5 rounded ${idx % 2 === 0 ? 'bg-white' : 'bg-slate-100'}">${escapeHtml(entry)}</div>`
+            ).join('');
+            list.scrollTop = list.scrollHeight;
+        }
+
+        /* =========================================================
+           6. CHAT RAPIDE & ACTIONS DE PARTIE
+        ========================================================= */
+        function addChatMessage(sender, text, isMe) {
+            chatMessages.push({ sender, text, isMe });
+            renderChat();
+        }
+
+        function renderChat() {
+            const box = document.getElementById('chatMessages');
+            if (chatMessages.length === 0) {
+                box.innerHTML = '<p class="text-slate-400 italic text-center py-7">Messages en temps réel</p>';
+                return;
+            }
+            box.innerHTML = chatMessages.map(m => `
+                <div class="p-1.5 rounded-lg ${m.isMe ? 'bg-blue-100 text-blue-900 text-right' : 'bg-white border border-slate-200 text-slate-800 text-left'}">
+                    <span class="font-extrabold text-[10px] block">${escapeHtml(m.sender)}</span>
+                    <span>${escapeHtml(m.text)}</span>
+                </div>
+            `).join('');
+            box.scrollTop = box.scrollHeight;
+        }
+
+        document.getElementById('chatForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const input = document.getElementById('chatInput');
+            const text = input.value.trim();
+            if (!text) return;
+            input.value = '';
+            addChatMessage(myPseudo, text, true);
+            sendNet({ type: 'chat', sender: myPseudo, text });
+        });
+
+        document.getElementById('rematchBtn').addEventListener('click', () => {
+            resetMatchState();
+            sendNet({ type: 'rematch' });
+            showToast('Nouvelle partie lancée !');
+            renderGameView();
+        });
+
+        document.getElementById('resignBtn').addEventListener('click', () => {
+            if (gameStatus !== 'playing') return;
+            gameStatus = 'finished';
+            winner = isLocalMode ? (turn === 'white' ? 'black' : 'white') : (myColor === 'white' ? 'black' : 'white');
+            sendNet({ type: 'resign' });
+            showToast('Vous avez abandonné la partie.');
+            renderGameView();
+        });
+
+        document.getElementById('leaveGameBtn').addEventListener('click', () => {
+            cleanupNetwork();
+            setStatus('Hors salon', 'bg-slate-400');
+            showScreen('lobby');
+        });
     </script>
 </body>
 </html>
