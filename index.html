@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Hub Multijoueur P2P — 20 Jeux Cultes - sem</title>
+    <title>Hub Multijoueur P2P — 20 Jeux Cultes</title>
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- PeerJS CDN (WebRTC P2P direct sans serveur ni clé API) -->
@@ -56,8 +56,8 @@
                     <i class="fa-solid fa-gamepad"></i>
                 </div>
                 <div>
-                    <h1 class="font-extrabold text-base sm:text-lg leading-tight text-flat-text">Hub Multijoueur P2P</h1>
-                    <p class="text-[11px] sm:text-xs font-medium text-flat-muted">20 Jeux Cultes • Flat Design • WebRTC</p>
+                    <h1 class="font-extrabold text-base sm:text-lg leading-tight text-flat-text">Hub 20 Jeux Cultes</h1>
+                    <p class="text-[11px] sm:text-xs font-medium text-flat-muted">20 Jeux Cultes • Flat Design • P2P & Onglets</p>
                 </div>
             </div>
 
@@ -82,8 +82,8 @@
                 <div class="w-14 h-14 mx-auto mb-3 rounded-xl bg-flat-primary text-white flex items-center justify-center text-2xl">
                     <i class="fa-solid fa-dice"></i>
                 </div>
-                <h2 class="text-2xl font-extrabold text-flat-text">Rejoindre la partie</h2>
-                <p class="text-sm text-flat-muted mt-1">Créez un salon P2P gratuit sans compte ni serveur, ou jouez à 2 en local.</p>
+                <h2 class="text-2xl font-extrabold text-flat-text">Hub 20 Jeux Cultes</h2>
+                <p class="text-sm text-flat-muted mt-1">Créez ou rejoignez un salon P2P / multi-onglets, ou jouez à 2 en local.</p>
             </div>
 
             <div>
@@ -103,22 +103,31 @@
                 <div class="p-4 rounded-xl bg-flat-bg border-2 border-flat-border flex flex-col justify-between gap-3">
                     <div>
                         <h3 class="font-extrabold text-sm text-flat-text"><i class="fa-solid fa-right-to-bracket text-flat-primary mr-1.5"></i>Rejoindre</h3>
-                        <input id="joinCodeInput" type="text" maxlength="12" placeholder="HUB-4821" class="w-full mt-2 px-3 py-2 rounded-lg bg-flat-surface border-2 border-flat-border text-flat-text font-bold text-sm uppercase tracking-wider text-center focus:outline-none focus:border-flat-primary">
+                        <input id="joinCodeInput" type="text" maxlength="12" placeholder="HUB-123456" class="w-full mt-2 px-3 py-2 rounded-lg bg-flat-surface border-2 border-flat-border text-flat-text font-bold text-sm uppercase tracking-wider text-center focus:outline-none focus:border-flat-primary">
                     </div>
                     <button id="joinRoomBtn" class="w-full py-2.5 rounded-lg bg-flat-primary hover:bg-flat-primaryDark text-white font-bold text-sm cursor-pointer">Rejoindre</button>
                 </div>
             </div>
 
-            <div class="pt-4 border-t-2 border-flat-border">
-                <button id="localModeBtn" class="w-full py-2.5 rounded-lg bg-slate-200 hover:bg-slate-300 text-flat-text font-bold text-sm cursor-pointer">
-                    <i class="fa-solid fa-people-arrows mr-2"></i>Mode Local 2 Joueurs (même écran)
+            <div class="pt-4 border-t-2 border-flat-border flex flex-col sm:flex-row gap-2.5">
+                <button id="localModeBtn" class="flex-1 py-2.5 px-3 rounded-lg bg-slate-200 hover:bg-slate-300 text-flat-text font-bold text-sm cursor-pointer">
+                    <i class="fa-solid fa-people-arrows mr-2"></i>Mode Local 2 Joueurs
+                </button>
+                <button id="retryBridgeBtn" type="button" class="py-2.5 px-3 rounded-lg bg-blue-100 hover:bg-blue-200 border-2 border-flat-primary text-blue-900 font-bold text-xs cursor-pointer">
+                    <i class="fa-solid fa-rotate mr-1.5"></i>Réinitialiser réseau
                 </button>
             </div>
 
-            <div id="lobbyAlert" class="hidden p-3 rounded-lg bg-red-100 border-2 border-flat-danger text-red-800 text-sm font-semibold text-center"></div>
+            <div id="lobbyAlert" class="hidden p-3 rounded-lg bg-red-100 border-2 border-flat-danger text-red-800 text-sm font-semibold text-center space-y-2">
+                <div id="lobbyAlertText"></div>
+                <div id="lobbyFallbackActions" class="hidden pt-1 flex flex-wrap justify-center gap-2"></div>
+            </div>
             <div id="connStepBox" class="hidden p-3 rounded-lg bg-blue-50 border-2 border-flat-primary text-blue-900 text-xs font-bold flex items-center justify-between gap-2">
                 <span id="connStepText"><i class="fa-solid fa-circle-notch fa-spin mr-1.5"></i>Connexion en cours...</span>
-                <button id="cancelJoinBtn" type="button" class="px-2.5 py-1 rounded bg-flat-danger text-white text-xs font-bold cursor-pointer shrink-0">Annuler</button>
+                <div class="flex items-center gap-1.5 shrink-0">
+                    <button id="switchLocalBridgeBtn" type="button" class="hidden px-2.5 py-1 rounded bg-flat-primary text-white text-xs font-bold cursor-pointer">Pont Onglets</button>
+                    <button id="cancelJoinBtn" type="button" class="px-2.5 py-1 rounded bg-flat-danger text-white text-xs font-bold cursor-pointer">Annuler</button>
+                </div>
             </div>
         </section>
 
@@ -257,15 +266,19 @@
         ];
 
         /* =====================================================
-           2. ÉTAT GLOBAL, RÉSEAU PEERJS & AUDIO
+           2. ÉTAT GLOBAL, RÉSEAU DUAL-TRANSPORT & AUDIO
         ===================================================== */
         let peer = null, conn = null;
+        let bcChannel = null;
+        let transportMode = 'none'; // 'none' | 'peer' | 'bridge' | 'local'
         let isLocal = false;
         let isHost = true; // true = Joueur 1 (index 0), false = Joueur 2 (index 1)
         let myName = 'Joueur 1';
         let oppName = 'Joueur 2';
         let roomCode = '';
+        let clientId = 'cli_' + Math.random().toString(36).slice(2, 9);
         let joinTimeoutId = null;
+        let bridgePollId = null;
         let sessionScores = [0, 0];
         let activeGameId = null;
         let gameState = null;
@@ -273,43 +286,39 @@
         let soundEnabled = true;
         let audioCtx = null;
 
-        const playTone = (freq, dur = 0.07, type = 'sine') => {
-            if (!soundEnabled) return;
-            try {
-                if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-                const o = audioCtx.createOscillator(), g = audioCtx.createGain();
-                o.type = type; o.frequency.value = freq;
-                g.gain.setValueAtTime(0.06, audioCtx.currentTime);
-                g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
-                o.connect(g); g.connect(audioCtx.destination);
-                o.start(); o.stop(audioCtx.currentTime + dur);
-            } catch (e) {}
-        };
-        const sfxClick = () => playTone(380, 0.05, 'sine');
-        const sfxWin = () => { [523, 659, 784].forEach((f, i) => setTimeout(() => playTone(f, 0.14, 'triangle'), i * 90)); };
-
-        document.getElementById('soundToggleBtn').onclick = () => {
-            soundEnabled = !soundEnabled;
-            document.getElementById('soundIcon').className = soundEnabled ? 'fa-solid fa-volume-high' : 'fa-solid fa-volume-xmark';
-        };
-
-        const showView = (v) => {
-            ['lobbyView', 'waitingView', 'catalogView', 'gameView'].forEach(id => {
-                document.getElementById(id).classList.toggle('hidden', id !== v);
-            });
-        };
-        const setStatus = (txt, dot) => {
-            document.getElementById('statusText').textContent = txt;
-            document.getElementById('statusDot').className = `w-2.5 h-2.5 rounded-full ${dot}`;
-        };
+// ... existing existing code ...
         const toast = (msg) => {
             const el = document.getElementById('toast');
             el.textContent = msg; el.classList.remove('hidden');
             clearTimeout(el._t); el._t = setTimeout(() => el.classList.add('hidden'), 2400);
         };
-        const alertLobby = (msg) => {
+        const clearLobbyAlert = () => {
             const el = document.getElementById('lobbyAlert');
-            el.textContent = msg; el.classList.remove('hidden');
+            const act = document.getElementById('lobbyFallbackActions');
+            el.classList.add('hidden');
+            act.classList.add('hidden');
+            act.innerHTML = '';
+        };
+        const alertLobby = (msg, actions = []) => {
+            const el = document.getElementById('lobbyAlert');
+            const txt = document.getElementById('lobbyAlertText');
+            const act = document.getElementById('lobbyFallbackActions');
+            txt.textContent = msg;
+            act.innerHTML = '';
+            if (actions.length) {
+                actions.forEach(a => {
+                    const b = document.createElement('button');
+                    b.type = 'button';
+                    b.className = a.cls || 'px-3 py-1 rounded bg-flat-primary text-white text-xs font-bold cursor-pointer';
+                    b.textContent = a.label;
+                    b.onclick = a.onClick;
+                    act.appendChild(b);
+                });
+                act.classList.remove('hidden');
+            } else {
+                act.classList.add('hidden');
+            }
+            el.classList.remove('hidden');
         };
         const copyText = (txt, okMsg) => {
             const ta = document.createElement('textarea');
@@ -324,20 +333,65 @@
         const pName = (idx) => idx === 0 ? (isHost ? myName : oppName) : (isHost ? oppName : myName);
         const canPlay = (turnIdx) => isLocal || (isHost ? turnIdx === 0 : turnIdx === 1);
 
-        function cleanupNet() {
+        const BRIDGE_PREFIX = 'hub20_room_';
+        function roomStorageKey(code) { return BRIDGE_PREFIX + normalizeRoomCode(code); }
+        function readRoomRegistry(code) {
+            try {
+                const raw = localStorage.getItem(roomStorageKey(code));
+                if (!raw) return null;
+                const parsed = JSON.parse(raw);
+                if (!parsed || (Date.now() - (parsed.updatedAt || 0) > 1000 * 60 * 60 * 6)) return null;
+                return parsed;
+            } catch (e) { return null; }
+        }
+        function writeRoomRegistry(code, patch) {
+            try {
+                const key = roomStorageKey(code);
+                const prev = readRoomRegistry(code) || { code: normalizeRoomCode(code), createdAt: Date.now() };
+                const next = { ...prev, ...patch, updatedAt: Date.now() };
+                localStorage.setItem(key, JSON.stringify(next));
+                return next;
+            } catch (e) { return null; }
+        }
+        function removeRoomRegistry(code) {
+            try { localStorage.removeItem(roomStorageKey(code)); } catch (e) {}
+        }
+
+        function clearTimers() {
             if (joinTimeoutId) { clearTimeout(joinTimeoutId); joinTimeoutId = null; }
-            if (conn) { try { conn.close(); } catch (e) {} conn = null; }
-            if (peer) { try { peer.destroy(); } catch (e) {} peer = null; }
+            if (bridgePollId) { clearInterval(bridgePollId); bridgePollId = null; }
+        }
+
+        function cleanupNet(keepRoomReg = false) {
+            clearTimers();
+            if (conn) {
+                try { conn.removeAllListeners && conn.removeAllListeners(); conn.close(); } catch (e) {}
+                conn = null;
+            }
+            if (peer) {
+                try { peer.removeAllListeners && peer.removeAllListeners(); peer.destroy(); } catch (e) {}
+                peer = null;
+            }
+            if (bcChannel) {
+                try { bcChannel.close(); } catch (e) {}
+                bcChannel = null;
+            }
+            if (!keepRoomReg && roomCode && isHost && transportMode === 'bridge') {
+                removeRoomRegistry(roomCode);
+            }
             isLocal = false;
+            transportMode = 'none';
             hideConnStep();
         }
-        function showConnStep(msg) {
+        function showConnStep(msg, allowBridgeBtn = false) {
             const box = document.getElementById('connStepBox');
             document.getElementById('connStepText').innerHTML = `<i class="fa-solid fa-circle-notch fa-spin mr-1.5"></i>${esc(msg)}`;
+            document.getElementById('switchLocalBridgeBtn').classList.toggle('hidden', !allowBridgeBtn);
             box.classList.remove('hidden');
         }
         function hideConnStep() {
             document.getElementById('connStepBox').classList.add('hidden');
+            document.getElementById('switchLocalBridgeBtn').classList.add('hidden');
         }
         function normalizeRoomCode(raw) {
             const cleaned = String(raw || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
@@ -352,6 +406,8 @@
                         { urls: 'stun:stun.l.google.com:19302' },
                         { urls: 'stun:stun1.l.google.com:19302' },
                         { urls: 'stun:stun2.l.google.com:19302' },
+                        { urls: 'stun:stun3.l.google.com:19302' },
+                        { urls: 'stun:stun4.l.google.com:19302' },
                         { urls: 'stun:global.stun.twilio.com:3478' }
                     ]
                 }
@@ -359,10 +415,119 @@
             return id ? new Peer(id, opts) : new Peer(opts);
         }
         function sendNet(payload) {
-            if (!isLocal && conn && conn.open) conn.send(payload);
+            if (isLocal || transportMode === 'none') return;
+            if (transportMode === 'peer') {
+                if (conn && conn.open) {
+                    try { conn.send(payload); } catch (e) {}
+                }
+            } else if (transportMode === 'bridge') {
+                const msg = { _room: roomCode, _from: clientId, _role: isHost ? 'host' : 'guest', _ts: Date.now(), payload };
+                try { if (bcChannel) bcChannel.postMessage(msg); } catch (e) {}
+                writeRoomRegistry(roomCode, { lastEvent: msg });
+            }
         }
 
-        // URL ?room=HUB-XXXXXX
+        function handleIncomingPacket(d) {
+            if (!d || !d.type) return;
+            if (d.type === 'hello') {
+                oppName = d.name || (isHost ? 'Invité' : 'Hôte');
+                updatePlayerBadges();
+                updateScoreUI();
+                if (isHost && !d._ack) {
+                    sendNet({ type: 'hello', name: myName, _ack: true });
+                }
+            } else if (d.type === 'startGame') {
+                launchGame(d.gameId, d.state, false);
+            } else if (d.type === 'state') {
+                gameState = d.state;
+                sessionScores = d.scores || sessionScores;
+                renderActiveGame();
+            } else if (d.type === 'catalog') {
+                openCatalog();
+            } else if (d.type === 'chat') {
+                addChat(d.sender, d.text, false);
+            } else if (d.type === 'bye') {
+                toast('Adversaire déconnecté.');
+            }
+        }
+
+        function activateSession(modeLabel, dotColor, openCat = true) {
+            clearTimers();
+            hideConnStep();
+            sessionScores = [0, 0];
+            chatMsgs = [];
+            document.getElementById('chatBox').classList.remove('hidden');
+            setStatus(modeLabel, dotColor);
+            sendNet({ type: 'hello', name: myName });
+            if (openCat) openCatalog();
+        }
+
+        function setupBridgeHost(code) {
+            cleanupNet(true);
+            transportMode = 'bridge';
+            isHost = true;
+            isLocal = false;
+            roomCode = code;
+            writeRoomRegistry(code, { hostName: myName, hostId: clientId, guestJoined: false, lastEvent: null });
+            if (typeof BroadcastChannel !== 'undefined') {
+                bcChannel = new BroadcastChannel('hub20_bc_' + code);
+                bcChannel.onmessage = (ev) => {
+                    const pkt = ev.data;
+                    if (!pkt || pkt._room !== code || pkt._from === clientId) return;
+                    if (pkt._joined) {
+                        writeRoomRegistry(code, { guestJoined: true, guestName: pkt.guestName || 'Invité' });
+                        oppName = pkt.guestName || 'Invité';
+                        toast(`${oppName} a rejoint le salon !`);
+                        activateSession(`Pont Onglets • ${code}`, 'bg-flat-success', true);
+                    } else if (pkt.payload) {
+                        handleIncomingPacket(pkt.payload);
+                    }
+                };
+            }
+            bridgePollId = setInterval(() => {
+                const reg = readRoomRegistry(code);
+                if (!reg) return;
+                if (reg.guestJoined && document.getElementById('waitingView') && !document.getElementById('waitingView').classList.contains('hidden')) {
+                    oppName = reg.guestName || 'Invité';
+                    toast(`${oppName} a rejoint le salon !`);
+                    activateSession(`Pont Onglets • ${code}`, 'bg-flat-success', true);
+                } else if (reg.lastEvent && reg.lastEvent._from !== clientId && reg.lastEvent._ts > (window._lastBridgeTs || 0)) {
+                    window._lastBridgeTs = reg.lastEvent._ts;
+                    if (reg.lastEvent.payload) handleIncomingPacket(reg.lastEvent.payload);
+                }
+            }, 350);
+        }
+
+        function setupBridgeGuest(code) {
+            cleanupNet(true);
+            transportMode = 'bridge';
+            isHost = false;
+            isLocal = false;
+            roomCode = code;
+            const reg = readRoomRegistry(code);
+            if (reg && reg.hostName) oppName = reg.hostName;
+            writeRoomRegistry(code, { guestJoined: true, guestName: myName });
+            if (typeof BroadcastChannel !== 'undefined') {
+                bcChannel = new BroadcastChannel('hub20_bc_' + code);
+                bcChannel.onmessage = (ev) => {
+                    const pkt = ev.data;
+                    if (!pkt || pkt._room !== code || pkt._from === clientId) return;
+                    if (pkt.payload) handleIncomingPacket(pkt.payload);
+                };
+                bcChannel.postMessage({ _room: code, _from: clientId, _joined: true, guestName: myName, _ts: Date.now() });
+            }
+            bridgePollId = setInterval(() => {
+                const cur = readRoomRegistry(code);
+                if (cur && cur.lastEvent && cur.lastEvent._from !== clientId && cur.lastEvent._ts > (window._lastBridgeTs || 0)) {
+                    window._lastBridgeTs = cur.lastEvent._ts;
+                    if (cur.lastEvent.payload) handleIncomingPacket(cur.lastEvent.payload);
+                }
+            }, 350);
+            toast(`Connecté au salon ${code} (Pont Onglets) !`);
+            activateSession(`Pont Onglets • ${code}`, 'bg-flat-success', true);
+        }
+
+        // URL ?room=HUB-123456
         window.addEventListener('DOMContentLoaded', () => {
             const r = new URLSearchParams(window.location.search).get('room');
             if (r) {
@@ -372,6 +537,27 @@
             }
         });
 
+        document.getElementById('retryBridgeBtn').onclick = () => {
+            cleanupNet();
+            clearLobbyAlert();
+            setStatus('Hors salon', 'bg-slate-400');
+            showView('lobbyView');
+            toast('Réseau réinitialisé.');
+        };
+
+        document.getElementById('switchLocalBridgeBtn').onclick = () => {
+            const norm = normalizeRoomCode(roomCode || document.getElementById('joinCodeInput').value);
+            if (!norm) return;
+            if (isHost) {
+                setupBridgeHost(norm);
+                document.getElementById('displayRoomCode').textContent = norm;
+                setStatus(`Pont ${norm}`, 'bg-amber-400');
+                showView('waitingView');
+            } else {
+                setupBridgeGuest(norm);
+            }
+        };
+
         document.getElementById('cancelJoinBtn').onclick = () => {
             cleanupNet();
             setStatus('Hors salon', 'bg-slate-400');
@@ -379,7 +565,7 @@
         };
 
         document.getElementById('createRoomBtn').onclick = () => {
-            document.getElementById('lobbyAlert').classList.add('hidden');
+            clearLobbyAlert();
             cleanupNet();
             myName = document.getElementById('pseudoInput').value.trim() || 'Hôte';
             isHost = true;
@@ -387,70 +573,145 @@
             let codePart = '';
             for (let i = 0; i < 6; i++) codePart += chars[Math.floor(Math.random() * chars.length)];
             roomCode = `HUB-${codePart}`;
-            const peerId = `gamehubp2p-${codePart.toLowerCase()}`;
+            const peerId = `hub20p2p-${codePart.toLowerCase()}`;
+            transportMode = 'peer';
             setStatus('Création...', 'bg-amber-400');
-            showConnStep('Initialisation du salon P2P...');
-            peer = createPeerWithStun(peerId);
+            showConnStep('Initialisation du salon P2P...', true);
+
+            // Enregistre aussi le salon dans le registre local/multi-onglets pour accès instantané même onglet/navigateur
+            writeRoomRegistry(roomCode, { hostName: myName, hostId: clientId, guestJoined: false });
+
+            try {
+                peer = createPeerWithStun(peerId);
+            } catch (e) {
+                setupBridgeHost(roomCode);
+                document.getElementById('displayRoomCode').textContent = roomCode;
+                setStatus(`Pont ${roomCode}`, 'bg-amber-400');
+                showView('waitingView');
+                return;
+            }
+
+            joinTimeoutId = setTimeout(() => {
+                if (peer && !peer.open) {
+                    setupBridgeHost(roomCode);
+                    document.getElementById('displayRoomCode').textContent = roomCode;
+                    setStatus(`Pont ${roomCode}`, 'bg-amber-400');
+                    showView('waitingView');
+                    toast('Signal P2P lent : salon prêt en mode Pont Onglets.');
+                }
+            }, 4500);
+
             peer.on('open', () => {
+                clearTimers();
                 hideConnStep();
                 document.getElementById('displayRoomCode').textContent = roomCode;
                 setStatus(`Salon ${roomCode}`, 'bg-amber-400');
                 showView('waitingView');
             });
             peer.on('connection', (c) => {
-                if (conn) { c.close(); return; }
+                if (conn && conn.open) { try { c.close(); } catch (e) {} return; }
                 conn = c;
                 bindConn();
             });
             peer.on('error', (err) => {
-                const msg = err.type === 'unavailable-id'
-                    ? 'Ce code de salon est déjà utilisé. Réessayez.'
-                    : `Impossible de créer le salon (${err.type || err.message || 'réseau'}).`;
-                cleanupNet();
-                setStatus('Hors salon', 'bg-slate-400');
-                alertLobby(msg);
-                showView('lobbyView');
+                clearTimers();
+                hideConnStep();
+                if (err && err.type === 'unavailable-id') {
+                    cleanupNet();
+                    setStatus('Hors salon', 'bg-slate-400');
+                    alertLobby('Ce code de salon est déjà utilisé. Réessayez.');
+                    showView('lobbyView');
+                    return;
+                }
+                setupBridgeHost(roomCode);
+                document.getElementById('displayRoomCode').textContent = roomCode;
+                setStatus(`Pont ${roomCode}`, 'bg-amber-400');
+                showView('waitingView');
+                toast('P2P indisponible : bascule automatique sur Pont Onglets.');
             });
         };
 
         document.getElementById('joinRoomBtn').onclick = () => {
-            document.getElementById('lobbyAlert').classList.add('hidden');
+            clearLobbyAlert();
             const norm = normalizeRoomCode(document.getElementById('joinCodeInput').value);
-            if (!norm || norm.length < 6) return alertLobby('Entrez un code de salon valide (ex: HUB-A7K9P2).');
+            if (!norm || norm.length < 6) return alertLobby('Entrez un code de salon valide (ex: HUB-123456).');
             document.getElementById('joinCodeInput').value = norm;
             cleanupNet();
             myName = document.getElementById('pseudoInput').value.trim() || 'Invité';
             isHost = false;
             roomCode = norm;
-            const targetPeerId = `gamehubp2p-${norm.replace(/^HUB-/, '').toLowerCase()}`;
+            transportMode = 'peer';
+
+            // Si un salon existe déjà dans le même navigateur / autre onglet, connexion instantanée sans délai
+            const localReg = readRoomRegistry(norm);
+            if (localReg && localReg.hostName) {
+                setupBridgeGuest(norm);
+                return;
+            }
+
+            const targetPeerId = `hub20p2p-${norm.replace(/^HUB-/, '').toLowerCase()}`;
             setStatus('Connexion...', 'bg-amber-400');
-            showConnStep(`Recherche du salon ${roomCode}...`);
-            peer = createPeerWithStun();
+            showConnStep(`Connexion à ${roomCode}...`, true);
+
+            try {
+                peer = createPeerWithStun();
+            } catch (e) {
+                clearTimers();
+                hideConnStep();
+                setStatus('Hors salon', 'bg-slate-400');
+                alertLobby('WebRTC indisponible sur ce navigateur.', [
+                    { label: 'Pont Onglets', onClick: () => setupBridgeGuest(norm) },
+                    { label: 'Mode Local 2J', cls: 'px-3 py-1 rounded bg-slate-700 text-white text-xs font-bold cursor-pointer', onClick: () => document.getElementById('localModeBtn').click() }
+                ]);
+                return;
+            }
+
+            joinTimeoutId = setTimeout(() => {
+                if (!conn || !conn.open) {
+                    cleanupNet();
+                    setStatus('Hors salon', 'bg-slate-400');
+                    alertLobby(`Délai dépassé pour ${roomCode} (réseau ou pare-feu restrictif).`, [
+                        { label: 'Réessayer', onClick: () => document.getElementById('joinRoomBtn').click() },
+                        { label: 'Pont Onglets', cls: 'px-3 py-1 rounded bg-flat-success text-white text-xs font-bold cursor-pointer', onClick: () => setupBridgeGuest(norm) },
+                        { label: 'Mode Local 2J', cls: 'px-3 py-1 rounded bg-slate-700 text-white text-xs font-bold cursor-pointer', onClick: () => document.getElementById('localModeBtn').click() }
+                    ]);
+                }
+            }, 6500);
+
             peer.on('open', () => {
-                showConnStep(`Établissement du canal vers ${roomCode}...`);
-                conn = peer.connect(targetPeerId, { reliable: true });
-                bindConn();
-                joinTimeoutId = setTimeout(() => {
-                    if (!conn || !conn.open) {
-                        cleanupNet();
-                        setStatus('Hors salon', 'bg-slate-400');
-                        alertLobby(`Délai dépassé pour ${roomCode}. Vérifiez le code ou essayez le Mode Local 2 Joueurs.`);
-                    }
-                }, 12000);
+                if (joinTimeoutId) showConnStep(`Établissement du canal vers ${roomCode}...`, true);
+                try {
+                    conn = peer.connect(targetPeerId, { reliable: true });
+                    bindConn();
+                } catch (err) {
+                    clearTimers();
+                    cleanupNet();
+                    setStatus('Hors salon', 'bg-slate-400');
+                    alertLobby('Impossible d’ouvrir le canal P2P.', [
+                        { label: 'Réessayer', onClick: () => document.getElementById('joinRoomBtn').click() },
+                        { label: 'Mode Local 2J', cls: 'px-3 py-1 rounded bg-slate-700 text-white text-xs font-bold cursor-pointer', onClick: () => document.getElementById('localModeBtn').click() }
+                    ]);
+                }
             });
             peer.on('error', (err) => {
-                const detail = err.type === 'peer-unavailable'
-                    ? `Salon ${roomCode} introuvable ou hôte hors ligne.`
-                    : `Connexion P2P bloquée (${err.type || 'pare-feu/réseau'}). Essayez le Mode Local 2 Joueurs.`;
+                clearTimers();
                 cleanupNet();
                 setStatus('Hors salon', 'bg-slate-400');
-                alertLobby(detail);
+                const detail = err && err.type === 'peer-unavailable'
+                    ? `Salon ${roomCode} introuvable ou hôte hors ligne.`
+                    : `Connexion P2P interrompue (${err?.type || 'réseau'}).`;
+                alertLobby(detail, [
+                    { label: 'Réessayer', onClick: () => document.getElementById('joinRoomBtn').click() },
+                    { label: 'Pont Onglets', cls: 'px-3 py-1 rounded bg-flat-success text-white text-xs font-bold cursor-pointer', onClick: () => setupBridgeGuest(norm) },
+                    { label: 'Mode Local 2J', cls: 'px-3 py-1 rounded bg-slate-700 text-white text-xs font-bold cursor-pointer', onClick: () => document.getElementById('localModeBtn').click() }
+                ]);
             });
         };
 
         document.getElementById('localModeBtn').onclick = () => {
+            clearLobbyAlert();
             cleanupNet();
-            isLocal = true; isHost = true;
+            isLocal = true; isHost = true; transportMode = 'local';
             myName = document.getElementById('pseudoInput').value.trim() || 'Joueur 1';
             oppName = 'Joueur 2';
             sessionScores = [0, 0];
@@ -467,35 +728,27 @@
             copyText(u.toString(), 'Lien copié !');
         };
         document.getElementById('cancelWaitingBtn').onclick = () => { cleanupNet(); setStatus('Hors salon', 'bg-slate-400'); showView('lobbyView'); };
-        document.getElementById('leaveFromCatalogBtn').onclick = () => { cleanupNet(); setStatus('Hors salon', 'bg-slate-400'); showView('lobbyView'); };
-        document.getElementById('leaveAllBtn').onclick = () => { cleanupNet(); setStatus('Hors salon', 'bg-slate-400'); showView('lobbyView'); };
+        document.getElementById('leaveFromCatalogBtn').onclick = () => { sendNet({ type: 'bye' }); cleanupNet(); setStatus('Hors salon', 'bg-slate-400'); showView('lobbyView'); };
+        document.getElementById('leaveAllBtn').onclick = () => { sendNet({ type: 'bye' }); cleanupNet(); setStatus('Hors salon', 'bg-slate-400'); showView('lobbyView'); };
 
         function bindConn() {
             conn.on('open', () => {
-                if (joinTimeoutId) { clearTimeout(joinTimeoutId); joinTimeoutId = null; }
-                hideConnStep();
-                sessionScores = [0, 0]; chatMsgs = [];
-                document.getElementById('chatBox').classList.remove('hidden');
-                sendNet({ type: 'hello', name: myName });
-                setStatus(`En ligne • ${roomCode}`, 'bg-flat-success');
+                clearTimers();
+                transportMode = 'peer';
                 toast(`Connecté au salon ${roomCode} !`);
-                openCatalog();
+                activateSession(`P2P • ${roomCode}`, 'bg-flat-success', true);
             });
             conn.on('error', () => {
-                if (joinTimeoutId) { clearTimeout(joinTimeoutId); joinTimeoutId = null; }
+                clearTimers();
                 hideConnStep();
-                alertLobby('Erreur de canal de données P2P.');
+                alertLobby('Erreur de canal de données P2P.', [
+                    { label: 'Réessayer', onClick: () => document.getElementById('joinRoomBtn').click() },
+                    { label: 'Mode Local 2J', cls: 'px-3 py-1 rounded bg-slate-700 text-white text-xs font-bold cursor-pointer', onClick: () => document.getElementById('localModeBtn').click() }
+                ]);
             });
-            conn.on('data', (d) => {
-                if (!d || !d.type) return;
-                if (d.type === 'hello') { oppName = d.name || 'Adversaire'; updatePlayerBadges(); updateScoreUI(); }
-                else if (d.type === 'startGame') { launchGame(d.gameId, d.state, false); }
-                else if (d.type === 'state') { gameState = d.state; sessionScores = d.scores || sessionScores; renderActiveGame(); }
-                else if (d.type === 'catalog') { openCatalog(); }
-                else if (d.type === 'chat') { addChat(d.sender, d.text, false); }
-            });
+            conn.on('data', (d) => handleIncomingPacket(d));
             conn.on('close', () => {
-                if (joinTimeoutId) { clearTimeout(joinTimeoutId); joinTimeoutId = null; }
+                clearTimers();
                 hideConnStep();
                 toast('Adversaire déconnecté.');
             });
