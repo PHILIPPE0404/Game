@@ -1,0 +1,971 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dames en Ligne 10x10 — Flat Design</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Police claire Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Icônes Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        flat: {
+                            bg: '#f1f5f9',
+                            surface: '#ffffff',
+                            border: '#cbd5e1',
+                            text: '#0f172a',
+                            muted: '#64748b',
+                            primary: '#2563eb',
+                            primaryDark: '#1d4ed8',
+                            success: '#10b981',
+                            danger: '#ef4444',
+                            warning: '#f59e0b',
+                            boardLight: '#e2e8f0',
+                            boardDark: '#334155',
+                            boardSelected: '#2563eb',
+                            boardHint: '#10b981',
+                            boardCapture: '#ef4444',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #f1f5f9;
+            color: #0f172a;
+        }
+        /* Plateau 10x10 parfaitement carré et responsive */
+        .board-grid {
+            display: grid;
+            grid-template-columns: repeat(10, minmax(0, 1fr));
+            grid-template-rows: repeat(10, minmax(0, 1fr));
+            aspect-ratio: 1 / 1;
+            width: 100%;
+            max-width: 600px;
+            border: 4px solid #0f172a;
+        }
+        .cell {
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .piece {
+            width: 78%;
+            height: 78%;
+            border-radius: 9999px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: transform 0.12s ease;
+        }
+        .piece:active {
+            transform: scale(0.92);
+        }
+        .piece-white {
+            background-color: #f8fafc;
+            border: 3px solid #334155;
+            color: #0f172a;
+        }
+        .piece-black {
+            background-color: #0f172a;
+            border: 3px solid #64748b;
+            color: #f8fafc;
+        }
+        .piece-selected {
+            outline: 4px solid #2563eb;
+            outline-offset: 1px;
+        }
+        .hint-dot {
+            width: 30%;
+            height: 30%;
+            border-radius: 9999px;
+            background-color: #10b981;
+            pointer-events: none;
+        }
+        .capture-ring {
+            position: absolute;
+            inset: 8%;
+            border-radius: 9999px;
+            border: 4px solid #ef4444;
+            pointer-events: none;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- ==================== EN-TÊTE ==================== -->
+    <header class="bg-white border-b-2 border-slate-300 sticky top-0 z-30">
+        <div class="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between gap-4">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-lg bg-flat-primary text-white flex items-center justify-center text-lg font-bold">
+                    <i class="fa-solid fa-chess-board"></i>
+                </div>
+                <div>
+                    <h1 class="font-extrabold text-lg leading-tight tracking-tight text-slate-900">Dames en Ligne</h1>
+                    <p class="text-xs font-medium text-slate-500">Règles françaises 10×10 • Multijoueur</p>
+                </div>
+            </div>
+
+            <!-- Profil connecté -->
+            <div id="headerUser" class="hidden items-center gap-3">
+                <div class="flex items-center gap-2 bg-slate-100 border-2 border-slate-200 px-3 py-1.5 rounded-lg text-sm font-semibold">
+                    <span class="w-2.5 h-2.5 rounded-full bg-flat-success"></span>
+                    <span id="headerPseudo">Joueur</span>
+                </div>
+                <button id="logoutBtn" class="px-3 py-1.5 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-800 text-sm font-semibold transition-colors cursor-pointer">
+                    <i class="fa-solid fa-right-from-bracket mr-1"></i>Quitter
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- ==================== CONTENU PRINCIPAL ==================== -->
+    <main class="flex-1 max-w-6xl w-full mx-auto px-4 py-6 flex flex-col items-center justify-center">
+
+        <!-- 1. ÉCRAN DE CONNEXION -->
+        <section id="loginView" class="w-full max-w-md bg-white border-2 border-slate-300 rounded-xl p-6 sm:p-8">
+            <div class="text-center mb-6">
+                <div class="w-16 h-16 mx-auto mb-4 rounded-xl bg-slate-900 text-white flex items-center justify-center text-3xl">
+                    <i class="fa-solid fa-crown"></i>
+                </div>
+                <h2 class="text-2xl font-extrabold text-slate-900">Rejoindre le salon</h2>
+                <p class="text-sm text-slate-500 mt-1">Choisissez un pseudo pour voir les joueurs connectés et lancer une partie.</p>
+            </div>
+
+            <form id="loginForm" class="space-y-4">
+                <div>
+                    <label for="pseudoInput" class="block text-sm font-bold text-slate-700 mb-1.5">Votre pseudo</label>
+                    <input
+                        type="text"
+                        id="pseudoInput"
+                        maxlength="18"
+                        required
+                        placeholder="Ex: Lucas, Camille..."
+                        class="w-full px-4 py-3 rounded-lg bg-slate-50 border-2 border-slate-300 text-slate-900 font-semibold focus:outline-none focus:border-flat-primary"
+                    >
+                </div>
+                <button
+                    type="submit"
+                    id="loginBtn"
+                    class="w-full py-3 rounded-lg bg-flat-primary hover:bg-flat-primaryDark text-white font-bold text-base transition-colors cursor-pointer"
+                >
+                    <i class="fa-solid fa-play mr-2"></i>Entrer dans le Lobby
+                </button>
+            </form>
+
+            <div id="authError" class="hidden mt-4 p-3 rounded-lg bg-red-100 border-2 border-red-300 text-red-800 text-sm font-medium"></div>
+        </section>
+
+        <!-- 2. ÉCRAN LOBBY -->
+        <section id="lobbyView" class="hidden w-full max-w-5xl grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <!-- Colonne Joueurs connectés -->
+            <div class="bg-white border-2 border-slate-300 rounded-xl overflow-hidden flex flex-col">
+                <div class="px-5 py-4 border-b-2 border-slate-200 flex items-center justify-between bg-slate-50">
+                    <h2 class="font-bold text-lg text-slate-900 flex items-center gap-2">
+                        <i class="fa-solid fa-users text-flat-primary"></i>
+                        Joueurs connectés
+                    </h2>
+                    <span id="playersCount" class="px-2.5 py-0.5 rounded-full bg-slate-900 text-white text-xs font-bold">0</span>
+                </div>
+                <div id="playersList" class="p-4 space-y-2.5 max-h-96 overflow-y-auto">
+                    <p class="text-sm text-slate-500 text-center py-6">Chargement des joueurs...</p>
+                </div>
+            </div>
+
+            <!-- Colonne Parties ouvertes -->
+            <div class="bg-white border-2 border-slate-300 rounded-xl overflow-hidden flex flex-col">
+                <div class="px-5 py-4 border-b-2 border-slate-200 flex items-center justify-between bg-slate-50">
+                    <h2 class="font-bold text-lg text-slate-900 flex items-center gap-2">
+                        <i class="fa-solid fa-chess-board text-flat-success"></i>
+                        Parties disponibles
+                    </h2>
+                    <button id="createGameBtn" class="px-3.5 py-1.5 rounded-lg bg-flat-success hover:bg-emerald-600 text-white text-sm font-bold transition-colors cursor-pointer">
+                        <i class="fa-solid fa-plus mr-1"></i>Créer une partie
+                    </button>
+                </div>
+                <div id="gamesList" class="p-4 space-y-2.5 max-h-96 overflow-y-auto">
+                    <p class="text-sm text-slate-500 text-center py-6">Aucune partie en attente.</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- 3. ÉCRAN DE JEU (PLATEAU 10x10) -->
+        <section id="gameView" class="hidden w-full max-w-5xl flex flex-col lg:flex-row items-center lg:items-start justify-center gap-6">
+            <!-- Plateau -->
+            <div class="w-full max-w-[600px] flex flex-col items-center">
+                <div id="board" class="board-grid rounded-md overflow-hidden bg-slate-800"></div>
+            </div>
+
+            <!-- Panneau latéral infos partie -->
+            <div class="w-full lg:w-80 bg-white border-2 border-slate-300 rounded-xl p-5 flex flex-col gap-4">
+                <!-- Statut du tour -->
+                <div id="turnBanner" class="p-3.5 rounded-lg text-center font-extrabold text-sm uppercase tracking-wide border-2 border-slate-900 bg-slate-100 text-slate-900">
+                    En attente...
+                </div>
+
+                <!-- Joueurs -->
+                <div class="space-y-2.5">
+                    <div id="cardWhite" class="flex items-center justify-between p-3 rounded-lg border-2 border-slate-200 bg-slate-50">
+                        <div class="flex items-center gap-2.5">
+                            <span class="w-5 h-5 rounded-full bg-white border-2 border-slate-700"></span>
+                            <div>
+                                <p class="text-xs font-bold text-slate-500 uppercase">Blancs</p>
+                                <p id="whiteName" class="text-sm font-bold text-slate-900">...</p>
+                            </div>
+                        </div>
+                        <span id="whiteCount" class="px-2 py-0.5 rounded bg-slate-900 text-white text-xs font-bold">20</span>
+                    </div>
+
+                    <div id="cardBlack" class="flex items-center justify-between p-3 rounded-lg border-2 border-slate-200 bg-slate-50">
+                        <div class="flex items-center gap-2.5">
+                            <span class="w-5 h-5 rounded-full bg-slate-900 border-2 border-slate-500"></span>
+                            <div>
+                                <p class="text-xs font-bold text-slate-500 uppercase">Noirs</p>
+                                <p id="blackName" class="text-sm font-bold text-slate-900">En attente...</p>
+                            </div>
+                        </div>
+                        <span id="blackCount" class="px-2 py-0.5 rounded bg-slate-900 text-white text-xs font-bold">20</span>
+                    </div>
+                </div>
+
+                <!-- Info capture obligatoire / enchaînement -->
+                <div id="moveHintBox" class="hidden p-3 rounded-lg bg-amber-100 border-2 border-amber-400 text-amber-900 text-xs font-bold text-center"></div>
+
+                <!-- Actions -->
+                <div class="pt-2 border-t-2 border-slate-200 flex flex-col gap-2">
+                    <button id="rematchBtn" class="hidden w-full py-2.5 rounded-lg bg-flat-primary hover:bg-flat-primaryDark text-white font-bold text-sm transition-colors cursor-pointer">
+                        <i class="fa-solid fa-rotate-right mr-1.5"></i>Rejouer
+                    </button>
+                    <button id="leaveGameBtn" class="w-full py-2.5 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold text-sm transition-colors cursor-pointer">
+                        <i class="fa-solid fa-arrow-left mr-1.5"></i>Quitter vers le lobby
+                    </button>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Modale de message (jamais d'alert/confirm) -->
+    <div id="toast" class="fixed bottom-5 right-5 z-50 hidden px-4 py-3 rounded-lg bg-slate-900 text-white text-sm font-semibold border-2 border-slate-700"></div>
+
+    <!-- Modale Défi reçu -->
+    <div id="inviteModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 p-4">
+        <div class="w-full max-w-sm bg-white border-2 border-slate-900 rounded-xl p-6 text-center">
+            <div class="w-12 h-12 mx-auto mb-3 rounded-lg bg-flat-primary text-white flex items-center justify-center text-xl">
+                <i class="fa-solid fa-bolt"></i>
+            </div>
+            <h3 class="text-lg font-extrabold text-slate-900">Défi reçu !</h3>
+            <p id="inviteText" class="text-sm text-slate-600 mt-1 mb-5"></p>
+            <div class="flex gap-3">
+                <button id="declineInviteBtn" class="flex-1 py-2.5 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold text-sm cursor-pointer">Refuser</button>
+                <button id="acceptInviteBtn" class="flex-1 py-2.5 rounded-lg bg-flat-success hover:bg-emerald-600 text-white font-bold text-sm cursor-pointer">Accepter</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== SCRIPT FIREBASE & LOGIQUE ==================== -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, setDoc, getDoc, updateDoc, deleteDoc, collection, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // ---- Configuration Firebase fournie par l'environnement ----
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'dames-10x10-default';
+        const firebaseConfig = JSON.parse(__firebase_config);
+
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+
+        // ---- État global ----
+        let currentUser = null;
+        let currentPseudo = '';
+        let currentGameId = null;
+        let currentGameData = null;
+        let unsubPlayers = null;
+        let unsubGames = null;
+        let unsubActiveGame = null;
+        let pendingInviteGameId = null;
+
+        // État local de sélection du plateau
+        let selectedCell = null; // { r, c }
+        let validMoves = [];     // Liste des coups valides pour la pièce sélectionnée
+        let forcedChainCell = null; // Si prise multiple en cours: { r, c }
+
+        // ---- Références DOM ----
+        const loginView = document.getElementById('loginView');
+        const lobbyView = document.getElementById('lobbyView');
+        const gameView = document.getElementById('gameView');
+        const headerUser = document.getElementById('headerUser');
+        const headerPseudo = document.getElementById('headerPseudo');
+        const authError = document.getElementById('authError');
+
+        // ---- Notifications non-bloquantes ----
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            toast.textContent = msg;
+            toast.classList.remove('hidden');
+            setTimeout(() => toast.classList.add('hidden'), 3000);
+        }
+
+        // ---- Utilitaires de plateau 10x10 ----
+        // Valeurs: 0 = vide, 1 = pion blanc, 2 = dame blanche, 3 = pion noir, 4 = dame noire
+        function createInitialBoard() {
+            const board = Array.from({ length: 10 }, () => Array(10).fill(0));
+            for (let r = 0; r < 10; r++) {
+                for (let c = 0; c < 10; c++) {
+                    if ((r + c) % 2 === 1) {
+                        if (r < 4) board[r][c] = 3;      // Noirs en haut
+                        else if (r > 5) board[r][c] = 1; // Blancs en bas
+                    }
+                }
+            }
+            return board;
+        }
+
+        function isWhitePiece(val) { return val === 1 || val === 2; }
+        function isBlackPiece(val) { return val === 3 || val === 4; }
+        function isKing(val) { return val === 2 || val === 4; }
+        function belongsToPlayer(val, color) {
+            return color === 'white' ? isWhitePiece(val) : isBlackPiece(val);
+        }
+        function isOpponent(val, color) {
+            return color === 'white' ? isBlackPiece(val) : isWhitePiece(val);
+        }
+        function inBounds(r, c) {
+            return r >= 0 && r < 10 && c >= 0 && c < 10;
+        }
+
+        // Calcule toutes les prises possibles pour une pièce à (r, c)
+        function getCapturesForPiece(board, r, c, color) {
+            const val = board[r][c];
+            if (!belongsToPlayer(val, color)) return [];
+            const captures = [];
+            const dirs = [[-1, -1], [-1, 1], [1, -1], [1, 1]];
+
+            if (!isKing(val)) {
+                // Pion : prise en avant et en arrière (règles françaises)
+                for (const [dr, dc] of dirs) {
+                    const mr = r + dr, mc = c + dc;
+                    const jr = r + dr * 2, jc = c + dc * 2;
+                    if (inBounds(jr, jc) && isOpponent(board[mr][mc], color) && board[jr][jc] === 0) {
+                        captures.push({ fromR: r, fromC: c, toR: jr, toC: jc, capR: mr, capC: mc });
+                    }
+                }
+            } else {
+                // Dame : prise longue portée en diagonale
+                for (const [dr, dc] of dirs) {
+                    let step = 1;
+                    let enemy = null;
+                    while (true) {
+                        const nr = r + dr * step;
+                        const nc = c + dc * step;
+                        if (!inBounds(nr, nc)) break;
+                        const cellVal = board[nr][nc];
+                        if (cellVal === 0) {
+                            if (enemy) {
+                                captures.push({ fromR: r, fromC: c, toR: nr, toC: nc, capR: enemy.r, capC: enemy.c });
+                            }
+                        } else if (isOpponent(cellVal, color) && !enemy) {
+                            enemy = { r: nr, c: nc };
+                        } else {
+                            break;
+                        }
+                        step++;
+                    }
+                }
+            }
+            return captures;
+        }
+
+        // Calcule tous les déplacements simples pour une pièce à (r, c)
+        function getSimpleMovesForPiece(board, r, c, color) {
+            const val = board[r][c];
+            if (!belongsToPlayer(val, color)) return [];
+            const moves = [];
+
+            if (!isKing(val)) {
+                const forwardDr = color === 'white' ? -1 : 1;
+                for (const dc of [-1, 1]) {
+                    const nr = r + forwardDr, nc = c + dc;
+                    if (inBounds(nr, nc) && board[nr][nc] === 0) {
+                        moves.push({ fromR: r, fromC: c, toR: nr, toC: nc, capR: null, capC: null });
+                    }
+                }
+            } else {
+                const dirs = [[-1, -1], [-1, 1], [1, -1], [1, 1]];
+                for (const [dr, dc] of dirs) {
+                    let step = 1;
+                    while (true) {
+                        const nr = r + dr * step;
+                        const nc = c + dc * step;
+                        if (!inBounds(nr, nc) || board[nr][nc] !== 0) break;
+                        moves.push({ fromR: r, fromC: c, toR: nr, toC: nc, capR: null, capC: null });
+                        step++;
+                    }
+                }
+            }
+            return moves;
+        }
+
+        // Retourne les coups légaux du joueur (avec règle de prise obligatoire)
+        function getAllLegalMoves(board, color, chainCell = null) {
+            if (chainCell) {
+                return getCapturesForPiece(board, chainCell.r, chainCell.c, color);
+            }
+            let captures = [];
+            let simples = [];
+            for (let r = 0; r < 10; r++) {
+                for (let c = 0; c < 10; c++) {
+                    if (belongsToPlayer(board[r][c], color)) {
+                        captures = captures.concat(getCapturesForPiece(board, r, c, color));
+                        simples = simples.concat(getSimpleMovesForPiece(board, r, c, color));
+                    }
+                }
+            }
+            return captures.length > 0 ? captures : simples;
+        }
+
+        function countPieces(board) {
+            let white = 0, black = 0;
+            for (let r = 0; r < 10; r++) {
+                for (let c = 0; c < 10; c++) {
+                    if (isWhitePiece(board[r][c])) white++;
+                    if (isBlackPiece(board[r][c])) black++;
+                }
+            }
+            return { white, black };
+        }
+
+        // ---- Navigation entre écrans ----
+        function showScreen(screen) {
+            loginView.classList.add('hidden');
+            lobbyView.classList.add('hidden');
+            gameView.classList.add('hidden');
+            if (screen === 'login') {
+                loginView.classList.remove('hidden');
+                headerUser.classList.add('hidden');
+                headerUser.classList.remove('flex');
+            } else if (screen === 'lobby') {
+                lobbyView.classList.remove('hidden');
+                headerUser.classList.remove('hidden');
+                headerUser.classList.add('flex');
+            } else if (screen === 'game') {
+                gameView.classList.remove('hidden');
+                headerUser.classList.remove('hidden');
+                headerUser.classList.add('flex');
+            }
+        }
+
+        // ---- Chemins Firestore stricts ----
+        const playersCol = () => collection(db, 'artifacts', appId, 'public', 'data', 'players');
+        const playerDoc = (uid) => doc(db, 'artifacts', appId, 'public', 'data', 'players', uid);
+        const gamesCol = () => collection(db, 'artifacts', appId, 'public', 'data', 'games');
+        const gameDoc = (gid) => doc(db, 'artifacts', appId, 'public', 'data', 'games', gid);
+
+        // ---- Connexion rapide ----
+        document.getElementById('loginForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const pseudo = document.getElementById('pseudoInput').value.trim();
+            if (!pseudo) return;
+            authError.classList.add('hidden');
+            document.getElementById('loginBtn').disabled = true;
+
+            try {
+                if (!auth.currentUser) {
+                    if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                        await signInWithCustomToken(auth, __initial_auth_token);
+                    } else {
+                        await signInAnonymously(auth);
+                    }
+                }
+                currentUser = auth.currentUser;
+                currentPseudo = pseudo;
+                headerPseudo.textContent = pseudo;
+
+                await setDoc(playerDoc(currentUser.uid), {
+                    uid: currentUser.uid,
+                    pseudo: currentPseudo,
+                    status: 'online',
+                    currentGameId: null,
+                    inviteGameId: null,
+                    inviteFrom: null,
+                    lastSeen: Date.now()
+                });
+
+                subscribeLobby();
+                showScreen('lobby');
+                showToast(`Bienvenue ${currentPseudo} !`);
+            } catch (err) {
+                console.error(err);
+                authError.textContent = "Erreur de connexion : " + err.message;
+                authError.classList.remove('hidden');
+            } finally {
+                document.getElementById('loginBtn').disabled = false;
+            }
+        });
+
+        // ---- Déconnexion ----
+        document.getElementById('logoutBtn').addEventListener('click', async () => {
+            if (!currentUser) return;
+            try {
+                if (currentGameId) await leaveCurrentGame();
+                await deleteDoc(playerDoc(currentUser.uid));
+            } catch (e) { console.error(e); }
+            if (unsubPlayers) unsubPlayers();
+            if (unsubGames) unsubGames();
+            if (unsubActiveGame) unsubActiveGame();
+            currentGameId = null;
+            currentGameData = null;
+            showScreen('login');
+        });
+
+        // ---- Écoute du Lobby (Joueurs & Parties) ----
+        function subscribeLobby() {
+            if (!currentUser) return;
+
+            // Liste des joueurs connectés
+            unsubPlayers = onSnapshot(playersCol(), (snapshot) => {
+                const players = [];
+                snapshot.forEach(d => players.push(d.data()));
+                renderPlayersList(players);
+
+                // Vérifie si j'ai reçu une invitation
+                const me = players.find(p => p.uid === currentUser.uid);
+                if (me && me.inviteGameId && !currentGameId) {
+                    pendingInviteGameId = me.inviteGameId;
+                    document.getElementById('inviteText').textContent = `${me.inviteFrom || 'Un joueur'} vous défie aux dames !`;
+                    document.getElementById('inviteModal').classList.remove('hidden');
+                    document.getElementById('inviteModal').classList.add('flex');
+                }
+            }, (err) => console.error("Erreur players:", err));
+
+            // Liste des parties ouvertes
+            unsubGames = onSnapshot(gamesCol(), (snapshot) => {
+                const games = [];
+                snapshot.forEach(d => games.push({ id: d.id, ...d.data() }));
+                renderGamesList(games);
+            }, (err) => console.error("Erreur games:", err));
+        }
+
+        function renderPlayersList(players) {
+            const container = document.getElementById('playersList');
+            document.getElementById('playersCount').textContent = players.length;
+
+            if (players.length === 0) {
+                container.innerHTML = '<p class="text-sm text-slate-500 text-center py-6">Aucun joueur connecté.</p>';
+                return;
+            }
+
+            // Trier : moi en premier, puis en ligne, puis en partie
+            players.sort((a, b) => (a.uid === currentUser.uid ? -1 : b.uid === currentUser.uid ? 1 : a.pseudo.localeCompare(b.pseudo)));
+
+            container.innerHTML = players.map(p => {
+                const isMe = p.uid === currentUser.uid;
+                const isPlaying = p.status === 'playing';
+                return `
+                    <div class="flex items-center justify-between p-3 rounded-lg border-2 ${isMe ? 'border-flat-primary bg-blue-50' : 'border-slate-200 bg-slate-50'}">
+                        <div class="flex items-center gap-3">
+                            <span class="w-3 h-3 rounded-full ${isPlaying ? 'bg-flat-warning' : 'bg-flat-success'}"></span>
+                            <div>
+                                <p class="text-sm font-bold text-slate-900">${escapeHtml(p.pseudo)} ${isMe ? '<span class="text-xs text-flat-primary">(Vous)</span>' : ''}</p>
+                                <p class="text-xs font-medium text-slate-500">${isPlaying ? 'En partie' : 'En ligne'}</p>
+                            </div>
+                        </div>
+                        ${!isMe && !isPlaying ? `
+                            <button data-challenge="${p.uid}" data-name="${escapeHtml(p.pseudo)}" class="challenge-btn px-3 py-1.5 rounded-lg bg-flat-primary hover:bg-flat-primaryDark text-white text-xs font-bold transition-colors cursor-pointer">
+                                Défier
+                            </button>
+                        ` : ''}
+                    </div>
+                `;
+            }).join('');
+
+            container.querySelectorAll('.challenge-btn').forEach(btn => {
+                btn.addEventListener('click', () => challengePlayer(btn.dataset.challenge, btn.dataset.name));
+            });
+        }
+
+        function renderGamesList(games) {
+            const container = document.getElementById('gamesList');
+            const waitingGames = games.filter(g => g.status === 'waiting');
+
+            if (waitingGames.length === 0) {
+                container.innerHTML = '<p class="text-sm text-slate-500 text-center py-6">Aucune partie en attente. Créez-en une !</p>';
+                return;
+            }
+
+            container.innerHTML = waitingGames.map(g => {
+                const isMine = g.whiteUid === currentUser.uid;
+                return `
+                    <div class="flex items-center justify-between p-3 rounded-lg border-2 border-slate-200 bg-slate-50">
+                        <div>
+                            <p class="text-sm font-bold text-slate-900">Partie de ${escapeHtml(g.whiteName)}</p>
+                            <p class="text-xs font-medium text-slate-500">En attente d'un adversaire...</p>
+                        </div>
+                        ${!isMine ? `
+                            <button data-join="${g.id}" class="join-btn px-3.5 py-1.5 rounded-lg bg-flat-success hover:bg-emerald-600 text-white text-xs font-bold transition-colors cursor-pointer">
+                                Rejoindre
+                            </button>
+                        ` : `<span class="text-xs font-bold text-flat-primary">Votre partie</span>`}
+                    </div>
+                `;
+            }).join('');
+
+            container.querySelectorAll('.join-btn').forEach(btn => {
+                btn.addEventListener('click', () => joinGame(btn.dataset.join));
+            });
+        }
+
+        // ---- Créer une partie / Défier un joueur ----
+        async function createNewGame(challengedUid = null) {
+            if (!currentUser) return;
+            const gid = 'game_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
+            const initialBoard = createInitialBoard();
+
+            await setDoc(gameDoc(gid), {
+                status: 'waiting',
+                boardJson: JSON.stringify(initialBoard),
+                turn: 'white',
+                whiteUid: currentUser.uid,
+                whiteName: currentPseudo,
+                blackUid: null,
+                blackName: null,
+                winner: null,
+                createdAt: Date.now()
+            });
+
+            await updateDoc(playerDoc(currentUser.uid), {
+                status: 'playing',
+                currentGameId: gid
+            });
+
+            if (challengedUid) {
+                await updateDoc(playerDoc(challengedUid), {
+                    inviteGameId: gid,
+                    inviteFrom: currentPseudo
+                });
+                showToast('Défi envoyé !');
+            } else {
+                showToast('Partie créée ! En attente d\'un joueur...');
+            }
+
+            enterGame(gid);
+        }
+
+        document.getElementById('createGameBtn').addEventListener('click', () => createNewGame(null));
+
+        async function challengePlayer(targetUid, targetName) {
+            try {
+                await createNewGame(targetUid);
+            } catch (e) {
+                console.error(e);
+                showToast('Impossible d\'envoyer le défi.');
+            }
+        }
+
+        // Accepter / Refuser défi
+        document.getElementById('acceptInviteBtn').addEventListener('click', async () => {
+            document.getElementById('inviteModal').classList.add('hidden');
+            document.getElementById('inviteModal').classList.remove('flex');
+            if (!pendingInviteGameId) return;
+            await updateDoc(playerDoc(currentUser.uid), { inviteGameId: null, inviteFrom: null });
+            await joinGame(pendingInviteGameId);
+            pendingInviteGameId = null;
+        });
+
+        document.getElementById('declineInviteBtn').addEventListener('click', async () => {
+            document.getElementById('inviteModal').classList.add('hidden');
+            document.getElementById('inviteModal').classList.remove('flex');
+            await updateDoc(playerDoc(currentUser.uid), { inviteGameId: null, inviteFrom: null });
+            pendingInviteGameId = null;
+        });
+
+        async function joinGame(gid) {
+            if (!currentUser) return;
+            try {
+                const snap = await getDoc(gameDoc(gid));
+                if (!snap.exists() || snap.data().status !== 'waiting') {
+                    showToast('Cette partie n\'est plus disponible.');
+                    return;
+                }
+                await updateDoc(gameDoc(gid), {
+                    blackUid: currentUser.uid,
+                    blackName: currentPseudo,
+                    status: 'playing'
+                });
+                await updateDoc(playerDoc(currentUser.uid), {
+                    status: 'playing',
+                    currentGameId: gid
+                });
+                enterGame(gid);
+            } catch (e) {
+                console.error(e);
+                showToast('Erreur en rejoignant la partie.');
+            }
+        }
+
+        // ---- Entrer dans la vue de jeu ----
+        function enterGame(gid) {
+            currentGameId = gid;
+            selectedCell = null;
+            validMoves = [];
+            forcedChainCell = null;
+            showScreen('game');
+
+            if (unsubActiveGame) unsubActiveGame();
+            unsubActiveGame = onSnapshot(gameDoc(gid), (snap) => {
+                if (!snap.exists()) {
+                    showToast('La partie a été fermée.');
+                    leaveCurrentGame(false);
+                    return;
+                }
+                currentGameData = snap.data();
+                renderGameView();
+            }, (err) => console.error("Erreur partie:", err));
+        }
+
+        // ---- Quitter / Rejouer ----
+        async function leaveCurrentGame(updateDb = true) {
+            if (unsubActiveGame) { unsubActiveGame(); unsubActiveGame = null; }
+            const oldGid = currentGameId;
+            currentGameId = null;
+            currentGameData = null;
+            selectedCell = null;
+            validMoves = [];
+            forcedChainCell = null;
+
+            if (updateDb && currentUser) {
+                try {
+                    await updateDoc(playerDoc(currentUser.uid), {
+                        status: 'online',
+                        currentGameId: null
+                    });
+                    if (oldGid) {
+                        await deleteDoc(gameDoc(oldGid));
+                    }
+                } catch (e) { console.error(e); }
+            }
+            showScreen('lobby');
+        }
+
+        document.getElementById('leaveGameBtn').addEventListener('click', () => leaveCurrentGame(true));
+
+        document.getElementById('rematchBtn').addEventListener('click', async () => {
+            if (!currentGameId || !currentGameData) return;
+            await updateDoc(gameDoc(currentGameId), {
+                boardJson: JSON.stringify(createInitialBoard()),
+                turn: 'white',
+                status: 'playing',
+                winner: null
+            });
+            selectedCell = null;
+            validMoves = [];
+            forcedChainCell = null;
+        });
+
+        // ---- Rendu du jeu et du plateau ----
+        function renderGameView() {
+            if (!currentGameData) return;
+            const board = JSON.parse(currentGameData.boardJson);
+            const myColor = currentGameData.whiteUid === currentUser.uid ? 'white' : 'black';
+            const isMyTurn = currentGameData.status === 'playing' && currentGameData.turn === myColor;
+            const counts = countPieces(board);
+
+            document.getElementById('whiteName').textContent = currentGameData.whiteName || '...';
+            document.getElementById('blackName').textContent = currentGameData.blackName || 'En attente...';
+            document.getElementById('whiteCount').textContent = counts.white;
+            document.getElementById('blackCount').textContent = counts.black;
+
+            const turnBanner = document.getElementById('turnBanner');
+            const rematchBtn = document.getElementById('rematchBtn');
+            const moveHintBox = document.getElementById('moveHintBox');
+            const cardWhite = document.getElementById('cardWhite');
+            const cardBlack = document.getElementById('cardBlack');
+
+            // Mise en évidence du joueur actif
+            cardWhite.classList.toggle('border-flat-primary', currentGameData.turn === 'white' && currentGameData.status === 'playing');
+            cardBlack.classList.toggle('border-flat-primary', currentGameData.turn === 'black' && currentGameData.status === 'playing');
+
+            if (currentGameData.status === 'waiting') {
+                turnBanner.textContent = 'En attente d\'un adversaire...';
+                turnBanner.className = 'p-3.5 rounded-lg text-center font-extrabold text-sm uppercase tracking-wide border-2 border-amber-400 bg-amber-100 text-amber-900';
+                rematchBtn.classList.add('hidden');
+            } else if (currentGameData.status === 'finished') {
+                const iWon = currentGameData.winner === myColor;
+                turnBanner.textContent = iWon ? 'Victoire ! Vous avez gagné' : 'Défaite ! Partie terminée';
+                turnBanner.className = iWon
+                    ? 'p-3.5 rounded-lg text-center font-extrabold text-sm uppercase tracking-wide border-2 border-flat-success bg-emerald-100 text-emerald-900'
+                    : 'p-3.5 rounded-lg text-center font-extrabold text-sm uppercase tracking-wide border-2 border-flat-danger bg-red-100 text-red-900';
+                rematchBtn.classList.remove('hidden');
+            } else {
+                rematchBtn.classList.add('hidden');
+                if (isMyTurn) {
+                    turnBanner.textContent = 'À votre tour !';
+                    turnBanner.className = 'p-3.5 rounded-lg text-center font-extrabold text-sm uppercase tracking-wide border-2 border-flat-primary bg-blue-100 text-blue-900';
+                } else {
+                    turnBanner.textContent = 'Tour de l\'adversaire...';
+                    turnBanner.className = 'p-3.5 rounded-lg text-center font-extrabold text-sm uppercase tracking-wide border-2 border-slate-300 bg-slate-100 text-slate-600';
+                }
+            }
+
+            // Indice de prise obligatoire
+            const allLegal = isMyTurn ? getAllLegalMoves(board, myColor, forcedChainCell) : [];
+            const mustCapture = allLegal.some(m => m.capR !== null);
+            if (isMyTurn && forcedChainCell) {
+                moveHintBox.textContent = 'Prise multiple ! Continuez avec le même pion.';
+                moveHintBox.classList.remove('hidden');
+            } else if (isMyTurn && mustCapture) {
+                moveHintBox.textContent = 'Prise obligatoire !';
+                moveHintBox.classList.remove('hidden');
+            } else {
+                moveHintBox.classList.add('hidden');
+            }
+
+            // Construction du plateau 10x10
+            const boardEl = document.getElementById('board');
+            boardEl.innerHTML = '';
+
+            // On retourne visuellement le plateau pour les noirs
+            const rows = myColor === 'black' ? [...Array(10).keys()].reverse() : [...Array(10).keys()];
+            const cols = myColor === 'black' ? [...Array(10).keys()].reverse() : [...Array(10).keys()];
+
+            for (const r of rows) {
+                for (const c of cols) {
+                    const isDark = (r + c) % 2 === 1;
+                    const cell = document.createElement('div');
+                    cell.className = `cell ${isDark ? 'bg-flat-boardDark' : 'bg-flat-boardLight'}`;
+                    const val = board[r][c];
+
+                    // Est-ce une destination valide ?
+                    const moveTarget = validMoves.find(m => m.toR === r && m.toC === c);
+                    if (moveTarget) {
+                        if (moveTarget.capR !== null) {
+                            const ring = document.createElement('div');
+                            ring.className = 'capture-ring';
+                            cell.appendChild(ring);
+                        } else {
+                            const dot = document.createElement('div');
+                            dot.className = 'hint-dot';
+                            cell.appendChild(dot);
+                        }
+                        cell.style.cursor = 'pointer';
+                        cell.addEventListener('click', () => executeMove(board, moveTarget, myColor));
+                    }
+
+                    // Pièce
+                    if (val !== 0) {
+                        const piece = document.createElement('div');
+                        const isSelected = selectedCell && selectedCell.r === r && selectedCell.c === c;
+                        piece.className = `piece ${isWhitePiece(val) ? 'piece-white' : 'piece-black'} ${isSelected ? 'piece-selected' : ''}`;
+                        if (isKing(val)) {
+                            piece.innerHTML = '<i class="fa-solid fa-crown text-xs sm:text-sm text-amber-400"></i>';
+                        }
+                        if (isMyTurn && belongsToPlayer(val, myColor)) {
+                            piece.addEventListener('click', (e) => {
+                                e.stopPropagation();
+                                selectPiece(board, r, c, myColor);
+                            });
+                        }
+                        cell.appendChild(piece);
+                    }
+
+                    boardEl.appendChild(cell);
+                }
+            }
+        }
+
+        function selectPiece(board, r, c, myColor) {
+            if (forcedChainCell && (forcedChainCell.r !== r || forcedChainCell.c !== c)) {
+                showToast('Vous devez continuer la prise avec le même pion.');
+                return;
+            }
+            const legal = getAllLegalMoves(board, myColor, forcedChainCell);
+            const pieceMoves = legal.filter(m => m.fromR === r && m.fromC === c);
+            if (pieceMoves.length === 0) {
+                selectedCell = null;
+                validMoves = [];
+            } else {
+                selectedCell = { r, c };
+                validMoves = pieceMoves;
+            }
+            renderGameView();
+        }
+
+        async function executeMove(board, move, myColor) {
+            const newBoard = board.map(row => [...row]);
+            let pieceVal = newBoard[move.fromR][move.fromC];
+            newBoard[move.fromR][move.fromC] = 0;
+
+            if (move.capR !== null) {
+                newBoard[move.capR][move.capC] = 0;
+            }
+
+            newBoard[move.toR][move.toC] = pieceVal;
+
+            // Vérifier si prise multiple possible depuis la nouvelle case
+            if (move.capR !== null) {
+                const moreCaptures = getCapturesForPiece(newBoard, move.toR, move.toC, myColor);
+                if (moreCaptures.length > 0) {
+                    forcedChainCell = { r: move.toR, c: move.toC };
+                    selectedCell = { r: move.toR, c: move.toC };
+                    validMoves = moreCaptures;
+                    await updateDoc(gameDoc(currentGameId), {
+                        boardJson: JSON.stringify(newBoard)
+                    });
+                    return;
+                }
+            }
+
+            // Fin du tour : transformation en Dame si en bout de plateau
+            if (pieceVal === 1 && move.toR === 0) newBoard[move.toR][move.toC] = 2;
+            if (pieceVal === 3 && move.toR === 9) newBoard[move.toR][move.toC] = 4;
+
+            forcedChainCell = null;
+            selectedCell = null;
+            validMoves = [];
+
+            const nextTurn = myColor === 'white' ? 'black' : 'white';
+            const counts = countPieces(newBoard);
+            const nextMoves = getAllLegalMoves(newBoard, nextTurn, null);
+
+            let status = 'playing';
+            let winner = null;
+            if (counts[nextTurn] === 0 || nextMoves.length === 0) {
+                status = 'finished';
+                winner = myColor;
+            }
+
+            await updateDoc(gameDoc(currentGameId), {
+                boardJson: JSON.stringify(newBoard),
+                turn: nextTurn,
+                status,
+                winner
+            });
+        }
+
+        function escapeHtml(str) {
+            return String(str).replace(/[&<>"']/g, s => ({
+                '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+            }[s]));
+        }
+    </script>
+</body>
+</html>
