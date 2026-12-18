@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Hub Multijoueur P2P — 20 Jeux Cultes</title>
+    <title>Hub Multijoueur P2P — 20 Jeux Cultes - sem</title>
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- PeerJS CDN (WebRTC P2P direct sans serveur ni clé API) -->
@@ -116,6 +116,10 @@
             </div>
 
             <div id="lobbyAlert" class="hidden p-3 rounded-lg bg-red-100 border-2 border-flat-danger text-red-800 text-sm font-semibold text-center"></div>
+            <div id="connStepBox" class="hidden p-3 rounded-lg bg-blue-50 border-2 border-flat-primary text-blue-900 text-xs font-bold flex items-center justify-between gap-2">
+                <span id="connStepText"><i class="fa-solid fa-circle-notch fa-spin mr-1.5"></i>Connexion en cours...</span>
+                <button id="cancelJoinBtn" type="button" class="px-2.5 py-1 rounded bg-flat-danger text-white text-xs font-bold cursor-pointer shrink-0">Annuler</button>
+            </div>
         </section>
 
         <!-- 2. VUE ATTENTE HÔTE -->
@@ -261,6 +265,7 @@
         let myName = 'Joueur 1';
         let oppName = 'Joueur 2';
         let roomCode = '';
+        let joinTimeoutId = null;
         let sessionScores = [0, 0];
         let activeGameId = null;
         let gameState = null;
@@ -320,32 +325,74 @@
         const canPlay = (turnIdx) => isLocal || (isHost ? turnIdx === 0 : turnIdx === 1);
 
         function cleanupNet() {
+            if (joinTimeoutId) { clearTimeout(joinTimeoutId); joinTimeoutId = null; }
             if (conn) { try { conn.close(); } catch (e) {} conn = null; }
             if (peer) { try { peer.destroy(); } catch (e) {} peer = null; }
             isLocal = false;
+            hideConnStep();
+        }
+        function showConnStep(msg) {
+            const box = document.getElementById('connStepBox');
+            document.getElementById('connStepText').innerHTML = `<i class="fa-solid fa-circle-notch fa-spin mr-1.5"></i>${esc(msg)}`;
+            box.classList.remove('hidden');
+        }
+        function hideConnStep() {
+            document.getElementById('connStepBox').classList.add('hidden');
+        }
+        function normalizeRoomCode(raw) {
+            const cleaned = String(raw || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+            if (!cleaned) return '';
+            const body = cleaned.startsWith('HUB') ? cleaned.slice(3) : cleaned;
+            return `HUB-${body.slice(0, 6)}`;
+        }
+        function createPeerWithStun(id) {
+            const opts = {
+                config: {
+                    iceServers: [
+                        { urls: 'stun:stun.l.google.com:19302' },
+                        { urls: 'stun:stun1.l.google.com:19302' },
+                        { urls: 'stun:stun2.l.google.com:19302' },
+                        { urls: 'stun:global.stun.twilio.com:3478' }
+                    ]
+                }
+            };
+            return id ? new Peer(id, opts) : new Peer(opts);
         }
         function sendNet(payload) {
             if (!isLocal && conn && conn.open) conn.send(payload);
         }
 
-        // URL ?room=HUB-XXXX
+        // URL ?room=HUB-XXXXXX
         window.addEventListener('DOMContentLoaded', () => {
             const r = new URLSearchParams(window.location.search).get('room');
             if (r) {
-                document.getElementById('joinCodeInput').value = r.toUpperCase();
-                toast(`Code ${r.toUpperCase()} détecté !`);
+                const norm = normalizeRoomCode(r);
+                document.getElementById('joinCodeInput').value = norm;
+                toast(`Code ${norm} détecté !`);
             }
         });
+
+        document.getElementById('cancelJoinBtn').onclick = () => {
+            cleanupNet();
+            setStatus('Hors salon', 'bg-slate-400');
+            toast('Connexion annulée.');
+        };
 
         document.getElementById('createRoomBtn').onclick = () => {
             document.getElementById('lobbyAlert').classList.add('hidden');
             cleanupNet();
             myName = document.getElementById('pseudoInput').value.trim() || 'Hôte';
             isHost = true;
-            roomCode = `HUB-${Math.floor(1000 + Math.random() * 9000)}`;
-            const peerId = `gamehubp2p-${roomCode.replace(/\D/g, '')}`;
-            peer = new Peer(peerId);
+            const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+            let codePart = '';
+            for (let i = 0; i < 6; i++) codePart += chars[Math.floor(Math.random() * chars.length)];
+            roomCode = `HUB-${codePart}`;
+            const peerId = `gamehubp2p-${codePart.toLowerCase()}`;
+            setStatus('Création...', 'bg-amber-400');
+            showConnStep('Initialisation du salon P2P...');
+            peer = createPeerWithStun(peerId);
             peer.on('open', () => {
+                hideConnStep();
                 document.getElementById('displayRoomCode').textContent = roomCode;
                 setStatus(`Salon ${roomCode}`, 'bg-amber-400');
                 showView('waitingView');
@@ -356,27 +403,48 @@
                 bindConn();
             });
             peer.on('error', (err) => {
-                alertLobby(`Erreur PeerJS : ${err.message}`);
-                cleanupNet(); showView('lobbyView');
+                const msg = err.type === 'unavailable-id'
+                    ? 'Ce code de salon est déjà utilisé. Réessayez.'
+                    : `Impossible de créer le salon (${err.type || err.message || 'réseau'}).`;
+                cleanupNet();
+                setStatus('Hors salon', 'bg-slate-400');
+                alertLobby(msg);
+                showView('lobbyView');
             });
         };
 
         document.getElementById('joinRoomBtn').onclick = () => {
             document.getElementById('lobbyAlert').classList.add('hidden');
-            const raw = document.getElementById('joinCodeInput').value.trim().toUpperCase();
-            if (!raw) return alertLobby('Entrez un code de salon (ex: HUB-4821).');
+            const norm = normalizeRoomCode(document.getElementById('joinCodeInput').value);
+            if (!norm || norm.length < 6) return alertLobby('Entrez un code de salon valide (ex: HUB-A7K9P2).');
+            document.getElementById('joinCodeInput').value = norm;
             cleanupNet();
             myName = document.getElementById('pseudoInput').value.trim() || 'Invité';
             isHost = false;
-            roomCode = raw.startsWith('HUB-') ? raw : `HUB-${raw.replace(/\D/g, '')}`;
-            peer = new Peer();
+            roomCode = norm;
+            const targetPeerId = `gamehubp2p-${norm.replace(/^HUB-/, '').toLowerCase()}`;
+            setStatus('Connexion...', 'bg-amber-400');
+            showConnStep(`Recherche du salon ${roomCode}...`);
+            peer = createPeerWithStun();
             peer.on('open', () => {
-                conn = peer.connect(`gamehubp2p-${roomCode.replace(/\D/g, '')}`, { reliable: true });
+                showConnStep(`Établissement du canal vers ${roomCode}...`);
+                conn = peer.connect(targetPeerId, { reliable: true });
                 bindConn();
+                joinTimeoutId = setTimeout(() => {
+                    if (!conn || !conn.open) {
+                        cleanupNet();
+                        setStatus('Hors salon', 'bg-slate-400');
+                        alertLobby(`Délai dépassé pour ${roomCode}. Vérifiez le code ou essayez le Mode Local 2 Joueurs.`);
+                    }
+                }, 12000);
             });
-            peer.on('error', () => {
-                alertLobby('Salon introuvable ou hôte déconnecté.');
+            peer.on('error', (err) => {
+                const detail = err.type === 'peer-unavailable'
+                    ? `Salon ${roomCode} introuvable ou hôte hors ligne.`
+                    : `Connexion P2P bloquée (${err.type || 'pare-feu/réseau'}). Essayez le Mode Local 2 Joueurs.`;
                 cleanupNet();
+                setStatus('Hors salon', 'bg-slate-400');
+                alertLobby(detail);
             });
         };
 
@@ -404,11 +472,19 @@
 
         function bindConn() {
             conn.on('open', () => {
+                if (joinTimeoutId) { clearTimeout(joinTimeoutId); joinTimeoutId = null; }
+                hideConnStep();
                 sessionScores = [0, 0]; chatMsgs = [];
                 document.getElementById('chatBox').classList.remove('hidden');
                 sendNet({ type: 'hello', name: myName });
                 setStatus(`En ligne • ${roomCode}`, 'bg-flat-success');
+                toast(`Connecté au salon ${roomCode} !`);
                 openCatalog();
+            });
+            conn.on('error', () => {
+                if (joinTimeoutId) { clearTimeout(joinTimeoutId); joinTimeoutId = null; }
+                hideConnStep();
+                alertLobby('Erreur de canal de données P2P.');
             });
             conn.on('data', (d) => {
                 if (!d || !d.type) return;
@@ -418,7 +494,11 @@
                 else if (d.type === 'catalog') { openCatalog(); }
                 else if (d.type === 'chat') { addChat(d.sender, d.text, false); }
             });
-            conn.on('close', () => { toast('Adversaire déconnecté.'); });
+            conn.on('close', () => {
+                if (joinTimeoutId) { clearTimeout(joinTimeoutId); joinTimeoutId = null; }
+                hideConnStep();
+                toast('Adversaire déconnecté.');
+            });
         }
 
         function syncState() {
