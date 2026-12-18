@@ -3,16 +3,11 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Hub Multijoueur P2P — 20 Jeux Cultes</title>
-    <!-- Tailwind CSS -->
+    <title>Hub 20 Jeux Cultes — Flat Design</title>
     <script src="https://cdn.tailwindcss.com"></script>
-    <!-- PeerJS CDN (WebRTC P2P direct sans serveur ni clé API) -->
-    <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
-    <!-- Police Inter -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <!-- Icônes Font Awesome -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
     <script>
         tailwind.config = {
@@ -24,8 +19,8 @@
                             bg: '#f4f6f8',
                             surface: '#ffffff',
                             border: '#d9e2ec',
-                            text: '#102a43',
-                            muted: '#627d98',
+                            text: '#1f2933',
+                            muted: '#52606d',
                             primary: '#2563eb',
                             primaryDark: '#1d4ed8',
                             success: '#10b981',
@@ -35,1558 +30,1540 @@
                     }
                 }
             }
-        }
+        };
     </script>
     <style>
-        body { background-color: #f4f6f8; color: #102a43; }
+        body {
+            background-color: #f4f6f8;
+            color: #1f2933;
+        }
         .flat-scroll::-webkit-scrollbar { width: 6px; height: 6px; }
         .flat-scroll::-webkit-scrollbar-track { background: #f4f6f8; }
-        .flat-scroll::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 3px; }
+        .flat-scroll::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
         .board-square { aspect-ratio: 1 / 1; }
-        .no-select { user-select: none; -webkit-tap-highlight-color: transparent; }
     </style>
 </head>
-<body class="min-h-screen flex flex-col font-sans">
+<body class="min-h-screen flex flex-col font-sans antialiased">
 
-    <!-- ==================== EN-TÊTE ==================== -->
+    <!-- ==================== EN-TÊTE FLAT ==================== -->
     <header class="bg-flat-surface border-b-2 border-flat-border sticky top-0 z-30">
-        <div class="max-w-7xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
+        <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
             <div class="flex items-center gap-3">
-                <div class="w-10 h-10 rounded-lg bg-flat-primary text-white flex items-center justify-center text-lg font-bold">
+                <div class="w-10 h-10 rounded-lg bg-flat-primary text-white flex items-center justify-center text-lg font-extrabold">
                     <i class="fa-solid fa-gamepad"></i>
                 </div>
                 <div>
                     <h1 class="font-extrabold text-base sm:text-lg leading-tight text-flat-text">Hub 20 Jeux Cultes</h1>
-                    <p class="text-[11px] sm:text-xs font-medium text-flat-muted">20 Jeux Cultes • Flat Design • P2P & Onglets</p>
+                    <p class="text-xs font-medium text-flat-muted">Flat Design • Démarrage instantané • Zéro délai d'attente</p>
                 </div>
             </div>
 
-            <div class="flex items-center gap-2">
-                <button id="soundToggleBtn" title="Sons" class="px-3 py-1.5 rounded-lg bg-flat-bg hover:bg-slate-200 border-2 border-flat-border text-flat-text text-sm font-bold cursor-pointer">
+            <div class="flex flex-wrap items-center gap-2">
+                <button id="openCatalogHeaderBtn" type="button" class="px-3 py-1.5 rounded-lg bg-flat-bg hover:bg-slate-200 border-2 border-flat-border text-flat-text text-xs font-bold cursor-pointer">
+                    <i class="fa-solid fa-grip mr-1.5 text-flat-primary"></i>Les 20 Jeux
+                </button>
+                <button id="soundToggleBtn" type="button" title="Activer ou couper les sons" class="px-3 py-1.5 rounded-lg bg-flat-bg hover:bg-slate-200 border-2 border-flat-border text-flat-text text-xs font-bold cursor-pointer">
                     <i id="soundIcon" class="fa-solid fa-volume-high"></i>
                 </button>
-                <div id="statusBadge" class="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-flat-bg border-2 border-flat-border text-xs font-bold text-flat-text">
-                    <span id="statusDot" class="w-2.5 h-2.5 rounded-full bg-slate-400"></span>
-                    <span id="statusText">Hors salon</span>
+                <div id="modeBadge" class="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-blue-50 border-2 border-flat-primary text-xs font-bold text-flat-primaryDark">
+                    <span class="w-2.5 h-2.5 rounded-full bg-flat-success"></span>
+                    <span id="modeBadgeText">2 Joueurs (Même écran)</span>
                 </div>
             </div>
         </div>
     </header>
 
     <!-- ==================== CONTENU PRINCIPAL ==================== -->
-    <main class="flex-1 max-w-7xl w-full mx-auto px-4 py-6 flex flex-col items-center justify-center">
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 py-6 flex flex-col gap-6">
 
-        <!-- 1. VUE LOBBY -->
-        <section id="lobbyView" class="w-full max-w-xl bg-flat-surface border-2 border-flat-border rounded-xl p-6 sm:p-8 space-y-6">
-            <div class="text-center">
-                <div class="w-14 h-14 mx-auto mb-3 rounded-xl bg-flat-primary text-white flex items-center justify-center text-2xl">
-                    <i class="fa-solid fa-dice"></i>
-                </div>
-                <h2 class="text-2xl font-extrabold text-flat-text">Hub 20 Jeux Cultes</h2>
-                <p class="text-sm text-flat-muted mt-1">Créez ou rejoignez un salon P2P / multi-onglets, ou jouez à 2 en local.</p>
-            </div>
-
-            <div>
-                <label for="pseudoInput" class="block text-xs font-extrabold uppercase tracking-wide text-flat-muted mb-1.5">Votre pseudo</label>
-                <input id="pseudoInput" type="text" maxlength="16" placeholder="Ex: Alex, Sam..." class="w-full px-4 py-3 rounded-lg bg-flat-bg border-2 border-flat-border text-flat-text font-semibold focus:outline-none focus:border-flat-primary">
-            </div>
-
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div class="p-4 rounded-xl bg-flat-bg border-2 border-flat-border flex flex-col justify-between gap-3">
-                    <div>
-                        <h3 class="font-extrabold text-sm text-flat-text"><i class="fa-solid fa-plus-circle text-flat-success mr-1.5"></i>Créer un salon</h3>
-                        <p class="text-xs text-flat-muted mt-1">Vous serez l'hôte et choisirez les jeux.</p>
-                    </div>
-                    <button id="createRoomBtn" class="w-full py-2.5 rounded-lg bg-flat-success hover:bg-emerald-600 text-white font-bold text-sm cursor-pointer">Créer un salon</button>
-                </div>
-
-                <div class="p-4 rounded-xl bg-flat-bg border-2 border-flat-border flex flex-col justify-between gap-3">
-                    <div>
-                        <h3 class="font-extrabold text-sm text-flat-text"><i class="fa-solid fa-right-to-bracket text-flat-primary mr-1.5"></i>Rejoindre</h3>
-                        <input id="joinCodeInput" type="text" maxlength="12" placeholder="HUB-123456" class="w-full mt-2 px-3 py-2 rounded-lg bg-flat-surface border-2 border-flat-border text-flat-text font-bold text-sm uppercase tracking-wider text-center focus:outline-none focus:border-flat-primary">
-                    </div>
-                    <button id="joinRoomBtn" class="w-full py-2.5 rounded-lg bg-flat-primary hover:bg-flat-primaryDark text-white font-bold text-sm cursor-pointer">Rejoindre</button>
-                </div>
-            </div>
-
-            <div class="pt-4 border-t-2 border-flat-border flex flex-col sm:flex-row gap-2.5">
-                <button id="localModeBtn" class="flex-1 py-2.5 px-3 rounded-lg bg-slate-200 hover:bg-slate-300 text-flat-text font-bold text-sm cursor-pointer">
-                    <i class="fa-solid fa-people-arrows mr-2"></i>Mode Local 2 Joueurs
-                </button>
-                <button id="retryBridgeBtn" type="button" class="py-2.5 px-3 rounded-lg bg-blue-100 hover:bg-blue-200 border-2 border-flat-primary text-blue-900 font-bold text-xs cursor-pointer">
-                    <i class="fa-solid fa-rotate mr-1.5"></i>Réinitialiser réseau
-                </button>
-            </div>
-
-            <div id="lobbyAlert" class="hidden p-3 rounded-lg bg-red-100 border-2 border-flat-danger text-red-800 text-sm font-semibold text-center space-y-2">
-                <div id="lobbyAlertText"></div>
-                <div id="lobbyFallbackActions" class="hidden pt-1 flex flex-wrap justify-center gap-2"></div>
-            </div>
-            <div id="connStepBox" class="hidden p-3 rounded-lg bg-blue-50 border-2 border-flat-primary text-blue-900 text-xs font-bold flex items-center justify-between gap-2">
-                <span id="connStepText"><i class="fa-solid fa-circle-notch fa-spin mr-1.5"></i>Connexion en cours...</span>
-                <div class="flex items-center gap-1.5 shrink-0">
-                    <button id="switchLocalBridgeBtn" type="button" class="hidden px-2.5 py-1 rounded bg-flat-primary text-white text-xs font-bold cursor-pointer">Pont Onglets</button>
-                    <button id="cancelJoinBtn" type="button" class="px-2.5 py-1 rounded bg-flat-danger text-white text-xs font-bold cursor-pointer">Annuler</button>
-                </div>
-            </div>
-        </section>
-
-        <!-- 2. VUE ATTENTE HÔTE -->
-        <section id="waitingView" class="hidden w-full max-w-md bg-flat-surface border-2 border-flat-border rounded-xl p-6 sm:p-8 text-center space-y-5">
-            <div class="w-14 h-14 mx-auto rounded-xl bg-amber-100 border-2 border-flat-warning text-amber-700 flex items-center justify-center text-2xl">
-                <i class="fa-solid fa-hourglass-half"></i>
-            </div>
-            <div>
-                <h2 class="text-xl font-extrabold text-flat-text">En attente de l'invité...</h2>
-                <p class="text-xs text-flat-muted mt-1">Partagez ce code ou le lien d'invitation.</p>
-            </div>
-            <div class="p-4 rounded-xl bg-flat-bg border-2 border-flat-border">
-                <p class="text-[11px] font-bold text-flat-muted uppercase tracking-widest mb-1">Code du salon</p>
-                <p id="displayRoomCode" class="text-3xl font-extrabold text-flat-primary tracking-widest">HUB-0000</p>
-            </div>
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                <button id="copyCodeBtn" class="py-2.5 px-3 rounded-lg bg-flat-text hover:bg-slate-800 text-white font-bold text-xs cursor-pointer"><i class="fa-solid fa-copy mr-1.5"></i>Copier le code</button>
-                <button id="copyLinkBtn" class="py-2.5 px-3 rounded-lg bg-flat-primary hover:bg-flat-primaryDark text-white font-bold text-xs cursor-pointer"><i class="fa-solid fa-link mr-1.5"></i>Copier le lien</button>
-            </div>
-            <button id="cancelWaitingBtn" class="w-full py-2.5 rounded-lg bg-flat-danger hover:bg-red-600 text-white font-bold text-sm cursor-pointer">Annuler le salon</button>
-        </section>
-
-        <!-- 3. VUE CATALOGUE DES 20 JEUX -->
-        <section id="catalogView" class="hidden w-full space-y-5">
-            <!-- Barre info joueurs -->
-            <div class="bg-flat-surface border-2 border-flat-border rounded-xl p-4 flex flex-col sm:flex-row items-center justify-between gap-3">
-                <div class="flex flex-wrap items-center gap-3">
-                    <span id="p1Badge" class="px-3 py-1.5 rounded-lg bg-blue-100 border-2 border-flat-primary text-blue-900 text-xs font-extrabold"></span>
-                    <span class="text-flat-muted font-extrabold text-xs">VS</span>
-                    <span id="p2Badge" class="px-3 py-1.5 rounded-lg bg-emerald-100 border-2 border-flat-success text-emerald-900 text-xs font-extrabold"></span>
+        <!-- BARRE DE MODES SANS ATTENTE -->
+        <section class="bg-flat-surface border-2 border-flat-border rounded-xl p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+            <div class="flex flex-col sm:flex-row sm:items-center gap-3">
+                <div class="flex items-center gap-2">
+                    <label for="p1NameInput" class="text-xs font-extrabold uppercase text-flat-muted">J1 :</label>
+                    <input id="p1NameInput" type="text" maxlength="16" value="Joueur 1" class="w-32 px-3 py-1.5 rounded-lg bg-flat-bg border-2 border-flat-border text-xs font-bold text-flat-text focus:outline-none focus:border-flat-primary">
                 </div>
                 <div class="flex items-center gap-2">
-                    <span id="roleNotice" class="text-xs font-bold px-3 py-1.5 rounded-lg bg-amber-100 border-2 border-flat-warning text-amber-900"></span>
-                    <button id="leaveFromCatalogBtn" class="px-3 py-1.5 rounded-lg bg-slate-200 hover:bg-slate-300 text-flat-text text-xs font-bold cursor-pointer">Quitter</button>
+                    <label for="p2NameInput" class="text-xs font-extrabold uppercase text-flat-muted">J2 :</label>
+                    <input id="p2NameInput" type="text" maxlength="16" value="Joueur 2" class="w-32 px-3 py-1.5 rounded-lg bg-flat-bg border-2 border-flat-border text-xs font-bold text-flat-text focus:outline-none focus:border-flat-primary">
                 </div>
             </div>
 
-            <!-- Grille des 20 jeux -->
+            <div class="flex flex-wrap items-center gap-2">
+                <button id="modeLocalBtn" type="button" class="px-4 py-2 rounded-lg bg-flat-primary hover:bg-flat-primaryDark text-white text-xs font-bold cursor-pointer">
+                    <i class="fa-solid fa-users mr-1.5"></i>2 Joueurs (Même écran)
+                </button>
+                <button id="modeCodeBtn" type="button" class="px-4 py-2 rounded-lg bg-flat-success hover:bg-emerald-600 text-white text-xs font-bold cursor-pointer">
+                    <i class="fa-solid fa-code mr-1.5"></i>Code / Échange de coup
+                </button>
+            </div>
+        </section>
+
+        <!-- PANNEAU ÉCHANGE DE COUP PAR CODE (OPTIONNEL) -->
+        <section id="codeExchangePanel" class="hidden bg-flat-surface border-2 border-flat-border rounded-xl p-4 sm:p-5 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b-2 border-flat-border pb-3">
+                <div>
+                    <h2 class="text-sm font-extrabold text-flat-text"><i class="fa-solid fa-paper-plane text-flat-success mr-1.5"></i>Échange de coup par code (Chat / SMS / Discord)</h2>
+                    <p class="text-xs text-flat-muted">Copiez le code de la partie actuelle après un coup ou collez le code reçu pour appliquer le coup suivant.</p>
+                </div>
+                <button id="hideCodePanelBtn" type="button" class="px-3 py-1 rounded-lg bg-flat-bg hover:bg-slate-200 border-2 border-flat-border text-xs font-bold text-flat-text cursor-pointer">
+                    Masquer
+                </button>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div class="p-3.5 rounded-xl bg-flat-bg border-2 border-flat-border space-y-2">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="text-xs font-extrabold uppercase text-flat-muted">1. Code de la partie à envoyer</span>
+                        <div class="flex gap-1.5">
+                            <button id="generateCodeBtn" type="button" class="px-2.5 py-1 rounded-lg bg-flat-primary hover:bg-flat-primaryDark text-white text-xs font-bold cursor-pointer">
+                                Générer
+                            </button>
+                            <button id="copyStateCodeBtn" type="button" class="px-2.5 py-1 rounded-lg bg-flat-text hover:bg-slate-800 text-white text-xs font-bold cursor-pointer">
+                                <i class="fa-solid fa-copy mr-1"></i>Copier
+                            </button>
+                        </div>
+                    </div>
+                    <textarea id="exportCodeArea" rows="3" readonly placeholder="Cliquez sur Générer pour obtenir le code de la partie..." class="w-full p-2.5 rounded-lg bg-flat-surface border-2 border-flat-border text-xs font-mono text-flat-text focus:outline-none"></textarea>
+                </div>
+
+                <div class="p-3.5 rounded-xl bg-flat-bg border-2 border-flat-border space-y-2">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="text-xs font-extrabold uppercase text-flat-muted">2. Coller un code reçu</span>
+                        <button id="applyCodeBtn" type="button" class="px-3 py-1 rounded-lg bg-flat-success hover:bg-emerald-600 text-white text-xs font-bold cursor-pointer">
+                            <i class="fa-solid fa-check mr-1"></i>Appliquer le coup
+                        </button>
+                    </div>
+                    <textarea id="importCodeArea" rows="3" placeholder="Collez ici le code reçu de l'autre joueur..." class="w-full p-2.5 rounded-lg bg-flat-surface border-2 border-flat-border text-xs font-mono text-flat-text focus:outline-none focus:border-flat-primary"></textarea>
+                </div>
+            </div>
+            <p id="codeFeedback" class="hidden text-xs font-bold px-3 py-2 rounded-lg border-2"></p>
+        </section>
+
+        <!-- VUE CATALOGUE DES 20 JEUX -->
+        <section id="catalogSection" class="space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                    <h2 class="text-xl font-extrabold text-flat-text">Choisissez un jeu (20 classiques)</h2>
+                    <p class="text-xs text-flat-muted">Chaque carte lance immédiatement un plateau interactif prêt à jouer.</p>
+                </div>
+                <input id="gameSearchInput" type="text" placeholder="Filtrer un jeu (ex: Dames, UNO, Morpion)..." class="w-full sm:w-72 px-3.5 py-2 rounded-lg bg-flat-surface border-2 border-flat-border text-xs font-semibold text-flat-text focus:outline-none focus:border-flat-primary">
+            </div>
+
             <div id="gamesGrid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3.5"></div>
         </section>
 
-        <!-- 4. VUE PARTIE EN COURS -->
-        <section id="gameView" class="hidden w-full flex flex-col lg:flex-row items-start justify-center gap-5">
-            <!-- Zone de jeu -->
-            <div class="w-full flex-1 bg-flat-surface border-2 border-flat-border rounded-xl p-4 sm:p-5 flex flex-col items-center gap-4 min-h-[420px]">
+        <!-- VUE PARTIE ACTIVE -->
+        <section id="gameSection" class="hidden flex-col lg:flex-row items-start gap-5">
+            <!-- Plateau / Zone de jeu -->
+            <div class="w-full flex-1 bg-flat-surface border-2 border-flat-border rounded-xl p-4 sm:p-6 flex flex-col items-center gap-4 min-h-[440px]">
                 <div class="w-full flex flex-wrap items-center justify-between gap-2 pb-3 border-b-2 border-flat-border">
-                    <div class="flex items-center gap-2">
-                        <span id="activeGameIcon" class="text-2xl"></span>
-                        <h2 id="activeGameTitle" class="text-lg font-extrabold text-flat-text">Jeu</h2>
+                    <div class="flex items-center gap-2.5">
+                        <span id="activeGameIcon" class="w-10 h-10 rounded-lg bg-flat-bg border-2 border-flat-border flex items-center justify-center text-xl"></span>
+                        <div>
+                            <h2 id="activeGameTitle" class="text-lg font-extrabold text-flat-text leading-tight">Jeu</h2>
+                            <p id="activeGameSub" class="text-xs text-flat-muted"></p>
+                        </div>
                     </div>
-                    <div id="turnBanner" class="px-3 py-1.5 rounded-lg text-xs font-extrabold uppercase tracking-wide border-2 border-flat-primary bg-blue-100 text-blue-900">
-                        En cours...
+
+                    <div id="turnIndicator" class="px-3.5 py-1.5 rounded-lg text-xs font-extrabold uppercase tracking-wide border-2 border-flat-primary bg-blue-50 text-flat-primaryDark">
+                        Tour en cours
                     </div>
                 </div>
 
-                <!-- Conteneur dynamique du jeu -->
-                <div id="gameBoardContainer" class="w-full flex flex-col items-center justify-center flex-1"></div>
+                <div id="gameBoardContainer" class="w-full flex-1 flex flex-col items-center justify-center py-2"></div>
             </div>
 
-            <!-- Panneau latéral (Scores, Chat, Actions) -->
+            <!-- Panneau latéral : Scores, Contrôles, Notes/Chat -->
             <aside class="w-full lg:w-80 bg-flat-surface border-2 border-flat-border rounded-xl p-4 flex flex-col gap-4 shrink-0">
-                <!-- Scores cumulés de la session -->
                 <div>
-                    <h3 class="text-xs font-extrabold uppercase tracking-wider text-flat-muted mb-2">Scores de la session</h3>
+                    <h3 class="text-xs font-extrabold uppercase tracking-wider text-flat-muted mb-2">Scores</h3>
                     <div class="grid grid-cols-2 gap-2">
-                        <div id="scoreCardP1" class="p-2.5 rounded-lg bg-flat-bg border-2 border-flat-border text-center">
-                            <p id="scoreNameP1" class="text-xs font-bold text-flat-muted truncate">J1</p>
-                            <p id="scoreValP1" class="text-2xl font-extrabold text-flat-primary">0</p>
+                        <div class="p-3 rounded-lg bg-flat-bg border-2 border-flat-border text-center">
+                            <p id="scoreLabelP1" class="text-xs font-bold text-flat-muted truncate">Joueur 1</p>
+                            <p id="scoreValueP1" class="text-2xl font-extrabold text-flat-primary mt-0.5">0</p>
                         </div>
-                        <div id="scoreCardP2" class="p-2.5 rounded-lg bg-flat-bg border-2 border-flat-border text-center">
-                            <p id="scoreNameP2" class="text-xs font-bold text-flat-muted truncate">J2</p>
-                            <p id="scoreValP2" class="text-2xl font-extrabold text-flat-success">0</p>
+                        <div class="p-3 rounded-lg bg-flat-bg border-2 border-flat-border text-center">
+                            <p id="scoreLabelP2" class="text-xs font-bold text-flat-muted truncate">Joueur 2</p>
+                            <p id="scoreValueP2" class="text-2xl font-extrabold text-flat-success mt-0.5">0</p>
                         </div>
                     </div>
                 </div>
 
-                <!-- Chat rapide P2P -->
-                <div id="chatBox" class="border-t-2 border-flat-border pt-3 flex flex-col gap-2">
-                    <h3 class="text-xs font-extrabold uppercase tracking-wider text-flat-muted"><i class="fa-solid fa-comments mr-1"></i>Chat rapide</h3>
-                    <div id="chatMessages" class="h-36 overflow-y-auto flat-scroll bg-flat-bg border-2 border-flat-border rounded-lg p-2 text-xs space-y-1.5">
-                        <p class="text-flat-muted italic text-center py-10">Messages en temps réel</p>
-                    </div>
-                    <form id="chatForm" class="flex gap-1.5">
-                        <input id="chatInput" type="text" maxlength="100" placeholder="Message..." class="flex-1 min-w-0 px-2.5 py-1.5 rounded-lg bg-flat-bg border-2 border-flat-border text-xs font-medium focus:outline-none focus:border-flat-primary">
-                        <button type="submit" class="px-3 py-1.5 rounded-lg bg-flat-primary hover:bg-flat-primaryDark text-white text-xs font-bold cursor-pointer"><i class="fa-solid fa-paper-plane"></i></button>
-                    </form>
+                <div class="border-t-2 border-flat-border pt-3 space-y-2">
+                    <button id="newRoundBtn" type="button" class="w-full py-2.5 px-3 rounded-lg bg-flat-primary hover:bg-flat-primaryDark text-white font-bold text-xs cursor-pointer">
+                        <i class="fa-solid fa-rotate-right mr-1.5"></i>Nouvelle manche
+                    </button>
+                    <button id="toggleCodeInGameBtn" type="button" class="w-full py-2 px-3 rounded-lg bg-flat-success hover:bg-emerald-600 text-white font-bold text-xs cursor-pointer">
+                        <i class="fa-solid fa-code mr-1.5"></i>Code d'échange
+                    </button>
+                    <button id="backCatalogBtn" type="button" class="w-full py-2 px-3 rounded-lg bg-flat-bg hover:bg-slate-200 border-2 border-flat-border text-flat-text font-bold text-xs cursor-pointer">
+                        <i class="fa-solid fa-arrow-left mr-1.5"></i>Changer de jeu
+                    </button>
                 </div>
 
-                <!-- Actions -->
+                <!-- Journal / Notes rapides -->
                 <div class="border-t-2 border-flat-border pt-3 flex flex-col gap-2">
-                    <button id="rematchBtn" class="w-full py-2.5 rounded-lg bg-flat-primary hover:bg-flat-primaryDark text-white font-bold text-sm cursor-pointer">
-                        <i class="fa-solid fa-rotate-right mr-1.5"></i>Revanche
-                    </button>
-                    <button id="backToCatalogBtn" class="w-full py-2 rounded-lg bg-flat-warning hover:bg-amber-600 text-white font-bold text-xs cursor-pointer">
-                        <i class="fa-solid fa-grid-2 mr-1.5"></i>Retour au catalogue
-                    </button>
-                    <button id="leaveAllBtn" class="w-full py-2 rounded-lg bg-slate-200 hover:bg-slate-300 text-flat-text font-bold text-xs cursor-pointer">
-                        <i class="fa-solid fa-arrow-left mr-1.5"></i>Quitter le salon
-                    </button>
+                    <h3 class="text-xs font-extrabold uppercase tracking-wider text-flat-muted">
+                        <i class="fa-solid fa-comments mr-1"></i>Journal & Notes rapides
+                    </h3>
+                    <div id="notesList" class="h-36 overflow-y-auto flat-scroll bg-flat-bg border-2 border-flat-border rounded-lg p-2.5 text-xs space-y-1.5">
+                        <p class="text-flat-muted italic text-center py-10">Aucune note pour l'instant.</p>
+                    </div>
+                    <form id="noteForm" class="flex gap-1.5">
+                        <input id="noteInput" type="text" maxlength="120" placeholder="Écrire une note ou message..." class="flex-1 min-w-0 px-2.5 py-1.5 rounded-lg bg-flat-bg border-2 border-flat-border text-xs font-medium text-flat-text focus:outline-none focus:border-flat-primary">
+                        <button type="submit" class="px-3 py-1.5 rounded-lg bg-flat-primary hover:bg-flat-primaryDark text-white text-xs font-bold cursor-pointer">
+                            <i class="fa-solid fa-paper-plane"></i>
+                        </button>
+                    </form>
                 </div>
             </aside>
         </section>
 
     </main>
 
-    <!-- Toast Notification -->
-    <div id="toast" class="hidden fixed bottom-5 right-5 z-50 px-4 py-2.5 rounded-lg bg-flat-text text-white text-xs font-bold border-2 border-slate-700"></div>
+    <!-- Toast discret -->
+    <div id="toastBanner" class="hidden fixed bottom-5 right-5 z-50 px-4 py-2.5 rounded-lg bg-flat-text text-white text-xs font-bold border-2 border-slate-800"></div>
 
-    <!-- ==================== SCRIPT PRINCIPAL ==================== -->
     <script>
-        /* =====================================================
+        /* =============================================================
            1. CATALOGUE DES 20 JEUX CULTES
-        ===================================================== */
+        ============================================================= */
         const GAMES = [
-            { id: 'dames', name: 'Dames (10×10)', icon: '⚫', desc: 'Règles françaises, prises et dames.' },
-            { id: 'chess', name: 'Échecs (8×8)', icon: '♟️', desc: 'Le classique roi des jeux de stratégie.' },
-            { id: 'uno', name: 'UNO', icon: '🃏', desc: 'Couleurs, +2, +4, Passer, Inverser, Joker.' },
-            { id: 'ludo', name: 'Petits Chevaux / Ludo', icon: '🐴', desc: 'Dé, piste, captures et arrivée.' },
-            { id: 'connect4', name: 'Puissance 4', icon: '🔴', desc: 'Grille 7×6, premier à aligner 4 pions.' },
-            { id: 'ttt', name: 'Morpion (3×3)', icon: '❌', desc: 'Tic-Tac-Toe rapide en 3 alignés.' },
-            { id: 'battleship', name: 'Bataille Navale', icon: '🚢', desc: 'Grilles 8×8, touchez et coulez la flotte.' },
-            { id: 'othello', name: 'Othello / Reversi', icon: '🟢', desc: '8×8, retournez les pions adverses.' },
-            { id: 'gomoku', name: 'Gomoku (5 en ligne)', icon: '⚪', desc: 'Grille 13×13, premier à aligner 5.' },
-            { id: 'mancala', name: 'Mancala / Awalé', icon: '🥣', desc: '2×6 fosses, semailles et captures.' },
-            { id: 'dots', name: 'Dots & Boxes', icon: '🔲', desc: 'La Pipopipette : fermez des carrés.' },
-            { id: 'nim', name: 'Nim / Allumettes', icon: '🔥', desc: 'Retirez 1 à 3, évitez la dernière.' },
-            { id: 'mastermind', name: 'Mastermind', icon: '🎨', desc: 'Déduisez le code secret de 4 couleurs.' },
+            { id: 'dames', name: 'Dames (10×10)', icon: '⚫', desc: 'Plateau 10×10, prises, dames et promotion.' },
+            { id: 'chess', name: 'Échecs', icon: '♟️', desc: 'Plateau 8×8 interactif pour deux joueurs.' },
+            { id: 'uno', name: 'UNO', icon: '🃏', desc: 'Cartes couleur, +2, +4, Passer, Inverser et Joker.' },
+            { id: 'ludo', name: 'Petits Chevaux', icon: '🐴', desc: 'Lancer de dé, avancée sur piste et captures.' },
+            { id: 'connect4', name: 'Puissance 4', icon: '🔴', desc: 'Grille 7×6, alignez 4 pions pour gagner.' },
+            { id: 'ttt', name: 'Morpion', icon: '❌', desc: 'Grille 3×3 rapide, alignez 3 symboles.' },
+            { id: 'battleship', name: 'Bataille Navale', icon: '🚢', desc: 'Grille 8×8, visez et touchez la flotte adverse.' },
+            { id: 'othello', name: 'Othello', icon: '🟢', desc: 'Plateau 8×8, encadrez et retournez les pions.' },
+            { id: 'gomoku', name: 'Gomoku', icon: '⚪', desc: 'Grille 13×13, premier à aligner 5 pions.' },
+            { id: 'mancala', name: 'Mancala', icon: '🥣', desc: '2×6 fosses et greniers, semez vos graines.' },
+            { id: 'dots', name: 'Pipopipette', icon: '🔲', desc: 'Tracez les côtés pour fermer des carrés.' },
+            { id: 'nim', name: 'Nim', icon: '🔥', desc: 'Retirez 1 à 3 allumettes, ne prenez pas la dernière.' },
+            { id: 'mastermind', name: 'Mastermind', icon: '🎨', desc: 'Trouvez la combinaison de 4 couleurs.' },
             { id: 'hangman', name: 'Pendu', icon: '🔤', desc: 'Devinez le mot secret lettre par lettre.' },
-            { id: 'rps', name: 'Pierre-Feuille-Ciseaux', icon: '✌️', desc: 'Duel simultané au meilleur score.' },
-            { id: 'war', name: 'Bataille (Cartes)', icon: '⚔️', desc: 'La carte la plus forte gagne le pli.' },
-            { id: 'memory', name: 'Memory (Paires)', icon: '🧠', desc: 'Retrouvez le maximum de paires.' },
-            { id: 'rpsls', name: 'Chifoumi Plus', icon: '🦎', desc: 'Variante Pierre-Feuille-Ciseaux-Lézard-Spock.' },
-            { id: 'dice', name: 'Duel de Dés', icon: '🎲', desc: 'Premier à 100 pts (lancer ou garder).' },
-            { id: 'sos', name: 'SOS (6×6)', icon: '🆘', desc: 'Formez le mot SOS pour marquer.' },
+            { id: 'rps', name: 'Pierre-Feuille-Ciseaux', icon: '✌️', desc: 'Duel classique en manches gagnantes.' },
+            { id: 'war', name: 'Bataille (Cartes)', icon: '⚔️', desc: 'Tirez la carte la plus forte pour remporter le pli.' },
+            { id: 'memory', name: 'Memory', icon: '🧠', desc: 'Retournez les cartes et trouvez les paires.' },
+            { id: 'rpsls', name: 'Chifoumi Plus', icon: '🦎', desc: 'Pierre, Feuille, Ciseaux, Lézard et Spock.' },
+            { id: 'dice', name: 'Duel de Dés', icon: '🎲', desc: 'Cumulez les points ou gardez avant de viser 100.' },
+            { id: 'sos', name: 'SOS', icon: '🆘', desc: 'Grille 6×6, posez S ou O pour former SOS.' },
         ];
 
-        /* =====================================================
-           2. ÉTAT GLOBAL, RÉSEAU DUAL-TRANSPORT & AUDIO
-        ===================================================== */
-        let peer = null, conn = null;
-        let bcChannel = null;
-        let transportMode = 'none'; // 'none' | 'peer' | 'bridge' | 'local'
-        let isLocal = false;
-        let isHost = true; // true = Joueur 1 (index 0), false = Joueur 2 (index 1)
-        let myName = 'Joueur 1';
-        let oppName = 'Joueur 2';
-        let roomCode = '';
-        let clientId = 'cli_' + Math.random().toString(36).slice(2, 9);
-        let joinTimeoutId = null;
-        let bridgePollId = null;
-        let sessionScores = [0, 0];
+        /* =============================================================
+           2. ÉTAT APPLICATION, AUDIO & ÉCHANGE PAR CODE
+        ============================================================= */
+        let playMode = 'local'; // 'local' | 'code'
+        let scores = [0, 0];
         let activeGameId = null;
         let gameState = null;
-        let chatMsgs = [];
+        let notes = [];
         let soundEnabled = true;
         let audioCtx = null;
 
-// ... existing existing code ...
-        const toast = (msg) => {
-            const el = document.getElementById('toast');
-            el.textContent = msg; el.classList.remove('hidden');
-            clearTimeout(el._t); el._t = setTimeout(() => el.classList.add('hidden'), 2400);
-        };
-        const clearLobbyAlert = () => {
-            const el = document.getElementById('lobbyAlert');
-            const act = document.getElementById('lobbyFallbackActions');
-            el.classList.add('hidden');
-            act.classList.add('hidden');
-            act.innerHTML = '';
-        };
-        const alertLobby = (msg, actions = []) => {
-            const el = document.getElementById('lobbyAlert');
-            const txt = document.getElementById('lobbyAlertText');
-            const act = document.getElementById('lobbyFallbackActions');
-            txt.textContent = msg;
-            act.innerHTML = '';
-            if (actions.length) {
-                actions.forEach(a => {
-                    const b = document.createElement('button');
-                    b.type = 'button';
-                    b.className = a.cls || 'px-3 py-1 rounded bg-flat-primary text-white text-xs font-bold cursor-pointer';
-                    b.textContent = a.label;
-                    b.onclick = a.onClick;
-                    act.appendChild(b);
-                });
-                act.classList.remove('hidden');
-            } else {
-                act.classList.add('hidden');
-            }
+        function getPlayerName(idx) {
+            const id = idx === 0 ? 'p1NameInput' : 'p2NameInput';
+            const val = (document.getElementById(id)?.value || '').trim();
+            return val || (idx === 0 ? 'Joueur 1' : 'Joueur 2');
+        }
+
+        function showToast(msg) {
+            const el = document.getElementById('toastBanner');
+            el.textContent = msg;
             el.classList.remove('hidden');
-        };
-        const copyText = (txt, okMsg) => {
-            const ta = document.createElement('textarea');
-            ta.value = txt; ta.style.position = 'fixed'; ta.style.opacity = '0';
-            document.body.appendChild(ta); ta.select();
-            try { document.execCommand('copy'); toast(okMsg); } catch (e) { toast('Copie impossible.'); }
-            document.body.removeChild(ta);
-        };
-        const esc = (s) => String(s).replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+            clearTimeout(el._timer);
+            el._timer = setTimeout(() => el.classList.add('hidden'), 2400);
+        }
 
-        const myIdx = () => (isLocal ? (gameState?.turn ?? 0) : (isHost ? 0 : 1));
-        const pName = (idx) => idx === 0 ? (isHost ? myName : oppName) : (isHost ? oppName : myName);
-        const canPlay = (turnIdx) => isLocal || (isHost ? turnIdx === 0 : turnIdx === 1);
+        function setCodeFeedback(msg, isError = false) {
+            const el = document.getElementById('codeFeedback');
+            el.textContent = msg;
+            el.className = `text-xs font-bold px-3 py-2 rounded-lg border-2 ${
+                isError
+                    ? 'bg-red-50 border-flat-danger text-red-700'
+                    : 'bg-emerald-50 border-flat-success text-emerald-800'
+            }`;
+            el.classList.remove('hidden');
+        }
 
-        const BRIDGE_PREFIX = 'hub20_room_';
-        function roomStorageKey(code) { return BRIDGE_PREFIX + normalizeRoomCode(code); }
-        function readRoomRegistry(code) {
+        function playTone(freq = 520, duration = 0.08, type = 'sine') {
+            if (!soundEnabled) return;
             try {
-                const raw = localStorage.getItem(roomStorageKey(code));
-                if (!raw) return null;
-                const parsed = JSON.parse(raw);
-                if (!parsed || (Date.now() - (parsed.updatedAt || 0) > 1000 * 60 * 60 * 6)) return null;
-                return parsed;
-            } catch (e) { return null; }
-        }
-        function writeRoomRegistry(code, patch) {
-            try {
-                const key = roomStorageKey(code);
-                const prev = readRoomRegistry(code) || { code: normalizeRoomCode(code), createdAt: Date.now() };
-                const next = { ...prev, ...patch, updatedAt: Date.now() };
-                localStorage.setItem(key, JSON.stringify(next));
-                return next;
-            } catch (e) { return null; }
-        }
-        function removeRoomRegistry(code) {
-            try { localStorage.removeItem(roomStorageKey(code)); } catch (e) {}
-        }
-
-        function clearTimers() {
-            if (joinTimeoutId) { clearTimeout(joinTimeoutId); joinTimeoutId = null; }
-            if (bridgePollId) { clearInterval(bridgePollId); bridgePollId = null; }
-        }
-
-        function cleanupNet(keepRoomReg = false) {
-            clearTimers();
-            if (conn) {
-                try { conn.removeAllListeners && conn.removeAllListeners(); conn.close(); } catch (e) {}
-                conn = null;
-            }
-            if (peer) {
-                try { peer.removeAllListeners && peer.removeAllListeners(); peer.destroy(); } catch (e) {}
-                peer = null;
-            }
-            if (bcChannel) {
-                try { bcChannel.close(); } catch (e) {}
-                bcChannel = null;
-            }
-            if (!keepRoomReg && roomCode && isHost && transportMode === 'bridge') {
-                removeRoomRegistry(roomCode);
-            }
-            isLocal = false;
-            transportMode = 'none';
-            hideConnStep();
-        }
-        function showConnStep(msg, allowBridgeBtn = false) {
-            const box = document.getElementById('connStepBox');
-            document.getElementById('connStepText').innerHTML = `<i class="fa-solid fa-circle-notch fa-spin mr-1.5"></i>${esc(msg)}`;
-            document.getElementById('switchLocalBridgeBtn').classList.toggle('hidden', !allowBridgeBtn);
-            box.classList.remove('hidden');
-        }
-        function hideConnStep() {
-            document.getElementById('connStepBox').classList.add('hidden');
-            document.getElementById('switchLocalBridgeBtn').classList.add('hidden');
-        }
-        function normalizeRoomCode(raw) {
-            const cleaned = String(raw || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
-            if (!cleaned) return '';
-            const body = cleaned.startsWith('HUB') ? cleaned.slice(3) : cleaned;
-            return `HUB-${body.slice(0, 6)}`;
-        }
-        function createPeerWithStun(id) {
-            const opts = {
-                config: {
-                    iceServers: [
-                        { urls: 'stun:stun.l.google.com:19302' },
-                        { urls: 'stun:stun1.l.google.com:19302' },
-                        { urls: 'stun:stun2.l.google.com:19302' },
-                        { urls: 'stun:stun3.l.google.com:19302' },
-                        { urls: 'stun:stun4.l.google.com:19302' },
-                        { urls: 'stun:global.stun.twilio.com:3478' }
-                    ]
+                if (!audioCtx) {
+                    const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+                    if (AudioContextClass) audioCtx = new AudioContextClass();
                 }
+                if (!audioCtx) return;
+                if (audioCtx.state === 'suspended') audioCtx.resume();
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = type;
+                osc.frequency.value = freq;
+                gain.gain.setValueAtTime(0.06, audioCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start();
+                osc.stop(audioCtx.currentTime + duration);
+            } catch (e) {
+                // Ignore audio errors safely
+            }
+        }
+
+        function sfxMove() { playTone(540, 0.07, 'triangle'); }
+        function sfxWin() {
+            playTone(523.25, 0.1, 'sine');
+            setTimeout(() => playTone(659.25, 0.1, 'sine'), 100);
+            setTimeout(() => playTone(783.99, 0.18, 'sine'), 200);
+        }
+
+        function updateModeUI() {
+            const textEl = document.getElementById('modeBadgeText');
+            textEl.textContent = playMode === 'local' ? '2 Joueurs (Même écran)' : 'Code / Échange de coup';
+            document.getElementById('codeExchangePanel').classList.toggle('hidden', playMode !== 'code');
+        }
+
+        function encodeGameBundle() {
+            const payload = {
+                v: 1,
+                gameId: activeGameId,
+                p1: getPlayerName(0),
+                p2: getPlayerName(1),
+                scores,
+                state: gameState,
+                notes: notes.slice(-15)
             };
-            return id ? new Peer(id, opts) : new Peer(opts);
-        }
-        function sendNet(payload) {
-            if (isLocal || transportMode === 'none') return;
-            if (transportMode === 'peer') {
-                if (conn && conn.open) {
-                    try { conn.send(payload); } catch (e) {}
-                }
-            } else if (transportMode === 'bridge') {
-                const msg = { _room: roomCode, _from: clientId, _role: isHost ? 'host' : 'guest', _ts: Date.now(), payload };
-                try { if (bcChannel) bcChannel.postMessage(msg); } catch (e) {}
-                writeRoomRegistry(roomCode, { lastEvent: msg });
-            }
+            const jsonStr = JSON.stringify(payload);
+            const bytes = new TextEncoder().encode(jsonStr);
+            let bin = '';
+            for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+            return btoa(bin);
         }
 
-        function handleIncomingPacket(d) {
-            if (!d || !d.type) return;
-            if (d.type === 'hello') {
-                oppName = d.name || (isHost ? 'Invité' : 'Hôte');
-                updatePlayerBadges();
-                updateScoreUI();
-                if (isHost && !d._ack) {
-                    sendNet({ type: 'hello', name: myName, _ack: true });
-                }
-            } else if (d.type === 'startGame') {
-                launchGame(d.gameId, d.state, false);
-            } else if (d.type === 'state') {
-                gameState = d.state;
-                sessionScores = d.scores || sessionScores;
+        function decodeGameBundle(b64) {
+            const clean = String(b64 || '').trim().replace(/\s+/g, '');
+            if (!clean) throw new Error('Code vide.');
+            const bin = atob(clean);
+            const bytes = new Uint8Array(bin.length);
+            for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+            const jsonStr = new TextDecoder().decode(bytes);
+            const data = JSON.parse(jsonStr);
+            if (!data || !data.gameId || !data.state) throw new Error('Format de code invalide.');
+            return data;
+        }
+
+        function generateShareCode() {
+            if (!activeGameId || !gameState) {
+                setCodeFeedback('Lancez d’abord un jeu pour générer son code.', true);
+                return;
+            }
+            const code = encodeGameBundle();
+            document.getElementById('exportCodeArea').value = code;
+            setCodeFeedback('Code généré ! Vous pouvez le copier et l’envoyer à l’autre joueur.', false);
+        }
+
+        function applyImportedCode() {
+            const raw = document.getElementById('importCodeArea').value;
+            try {
+                const bundle = decodeGameBundle(raw);
+                const exists = GAMES.some(g => g.id === bundle.gameId);
+                if (!exists) throw new Error('Jeu inconnu dans ce code.');
+                if (bundle.p1) document.getElementById('p1NameInput').value = bundle.p1;
+                if (bundle.p2) document.getElementById('p2NameInput').value = bundle.p2;
+                scores = Array.isArray(bundle.scores) && bundle.scores.length === 2
+                    ? [Number(bundle.scores[0]) || 0, Number(bundle.scores[1]) || 0]
+                    : [0, 0];
+                notes = Array.isArray(bundle.notes) ? bundle.notes : [];
+                activeGameId = bundle.gameId;
+                gameState = bundle.state;
+                playMode = 'code';
+                updateModeUI();
+                showGameView();
+                renderNotes();
                 renderActiveGame();
-            } else if (d.type === 'catalog') {
-                openCatalog();
-            } else if (d.type === 'chat') {
-                addChat(d.sender, d.text, false);
-            } else if (d.type === 'bye') {
-                toast('Adversaire déconnecté.');
+                sfxMove();
+                setCodeFeedback('Coup appliqué avec succès !', false);
+                showToast('Code de partie appliqué.');
+            } catch (err) {
+                setCodeFeedback(err.message || 'Impossible de lire ce code.', true);
             }
         }
 
-        function activateSession(modeLabel, dotColor, openCat = true) {
-            clearTimers();
-            hideConnStep();
-            sessionScores = [0, 0];
-            chatMsgs = [];
-            document.getElementById('chatBox').classList.remove('hidden');
-            setStatus(modeLabel, dotColor);
-            sendNet({ type: 'hello', name: myName });
-            if (openCat) openCatalog();
-        }
-
-        function setupBridgeHost(code) {
-            cleanupNet(true);
-            transportMode = 'bridge';
-            isHost = true;
-            isLocal = false;
-            roomCode = code;
-            writeRoomRegistry(code, { hostName: myName, hostId: clientId, guestJoined: false, lastEvent: null });
-            if (typeof BroadcastChannel !== 'undefined') {
-                bcChannel = new BroadcastChannel('hub20_bc_' + code);
-                bcChannel.onmessage = (ev) => {
-                    const pkt = ev.data;
-                    if (!pkt || pkt._room !== code || pkt._from === clientId) return;
-                    if (pkt._joined) {
-                        writeRoomRegistry(code, { guestJoined: true, guestName: pkt.guestName || 'Invité' });
-                        oppName = pkt.guestName || 'Invité';
-                        toast(`${oppName} a rejoint le salon !`);
-                        activateSession(`Pont Onglets • ${code}`, 'bg-flat-success', true);
-                    } else if (pkt.payload) {
-                        handleIncomingPacket(pkt.payload);
-                    }
-                };
-            }
-            bridgePollId = setInterval(() => {
-                const reg = readRoomRegistry(code);
-                if (!reg) return;
-                if (reg.guestJoined && document.getElementById('waitingView') && !document.getElementById('waitingView').classList.contains('hidden')) {
-                    oppName = reg.guestName || 'Invité';
-                    toast(`${oppName} a rejoint le salon !`);
-                    activateSession(`Pont Onglets • ${code}`, 'bg-flat-success', true);
-                } else if (reg.lastEvent && reg.lastEvent._from !== clientId && reg.lastEvent._ts > (window._lastBridgeTs || 0)) {
-                    window._lastBridgeTs = reg.lastEvent._ts;
-                    if (reg.lastEvent.payload) handleIncomingPacket(reg.lastEvent.payload);
-                }
-            }, 350);
-        }
-
-        function setupBridgeGuest(code) {
-            cleanupNet(true);
-            transportMode = 'bridge';
-            isHost = false;
-            isLocal = false;
-            roomCode = code;
-            const reg = readRoomRegistry(code);
-            if (reg && reg.hostName) oppName = reg.hostName;
-            writeRoomRegistry(code, { guestJoined: true, guestName: myName });
-            if (typeof BroadcastChannel !== 'undefined') {
-                bcChannel = new BroadcastChannel('hub20_bc_' + code);
-                bcChannel.onmessage = (ev) => {
-                    const pkt = ev.data;
-                    if (!pkt || pkt._room !== code || pkt._from === clientId) return;
-                    if (pkt.payload) handleIncomingPacket(pkt.payload);
-                };
-                bcChannel.postMessage({ _room: code, _from: clientId, _joined: true, guestName: myName, _ts: Date.now() });
-            }
-            bridgePollId = setInterval(() => {
-                const cur = readRoomRegistry(code);
-                if (cur && cur.lastEvent && cur.lastEvent._from !== clientId && cur.lastEvent._ts > (window._lastBridgeTs || 0)) {
-                    window._lastBridgeTs = cur.lastEvent._ts;
-                    if (cur.lastEvent.payload) handleIncomingPacket(cur.lastEvent.payload);
-                }
-            }, 350);
-            toast(`Connecté au salon ${code} (Pont Onglets) !`);
-            activateSession(`Pont Onglets • ${code}`, 'bg-flat-success', true);
-        }
-
-        // URL ?room=HUB-123456
-        window.addEventListener('DOMContentLoaded', () => {
-            const r = new URLSearchParams(window.location.search).get('room');
-            if (r) {
-                const norm = normalizeRoomCode(r);
-                document.getElementById('joinCodeInput').value = norm;
-                toast(`Code ${norm} détecté !`);
-            }
-        });
-
-        document.getElementById('retryBridgeBtn').onclick = () => {
-            cleanupNet();
-            clearLobbyAlert();
-            setStatus('Hors salon', 'bg-slate-400');
-            showView('lobbyView');
-            toast('Réseau réinitialisé.');
-        };
-
-        document.getElementById('switchLocalBridgeBtn').onclick = () => {
-            const norm = normalizeRoomCode(roomCode || document.getElementById('joinCodeInput').value);
-            if (!norm) return;
-            if (isHost) {
-                setupBridgeHost(norm);
-                document.getElementById('displayRoomCode').textContent = norm;
-                setStatus(`Pont ${norm}`, 'bg-amber-400');
-                showView('waitingView');
-            } else {
-                setupBridgeGuest(norm);
-            }
-        };
-
-        document.getElementById('cancelJoinBtn').onclick = () => {
-            cleanupNet();
-            setStatus('Hors salon', 'bg-slate-400');
-            toast('Connexion annulée.');
-        };
-
-        document.getElementById('createRoomBtn').onclick = () => {
-            clearLobbyAlert();
-            cleanupNet();
-            myName = document.getElementById('pseudoInput').value.trim() || 'Hôte';
-            isHost = true;
-            const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-            let codePart = '';
-            for (let i = 0; i < 6; i++) codePart += chars[Math.floor(Math.random() * chars.length)];
-            roomCode = `HUB-${codePart}`;
-            const peerId = `hub20p2p-${codePart.toLowerCase()}`;
-            transportMode = 'peer';
-            setStatus('Création...', 'bg-amber-400');
-            showConnStep('Initialisation du salon P2P...', true);
-
-            // Enregistre aussi le salon dans le registre local/multi-onglets pour accès instantané même onglet/navigateur
-            writeRoomRegistry(roomCode, { hostName: myName, hostId: clientId, guestJoined: false });
-
+        function copyToClipboard(text, okMsg) {
+            if (!text) return showToast('Rien à copier.');
+            const ta = document.createElement('textarea');
+            ta.value = text;
+            ta.style.position = 'fixed';
+            ta.style.opacity = '0';
+            document.body.appendChild(ta);
+            ta.select();
             try {
-                peer = createPeerWithStun(peerId);
+                document.execCommand('copy');
+                showToast(okMsg);
             } catch (e) {
-                setupBridgeHost(roomCode);
-                document.getElementById('displayRoomCode').textContent = roomCode;
-                setStatus(`Pont ${roomCode}`, 'bg-amber-400');
-                showView('waitingView');
-                return;
+                showToast('Copie manuelle nécessaire.');
             }
-
-            joinTimeoutId = setTimeout(() => {
-                if (peer && !peer.open) {
-                    setupBridgeHost(roomCode);
-                    document.getElementById('displayRoomCode').textContent = roomCode;
-                    setStatus(`Pont ${roomCode}`, 'bg-amber-400');
-                    showView('waitingView');
-                    toast('Signal P2P lent : salon prêt en mode Pont Onglets.');
-                }
-            }, 4500);
-
-            peer.on('open', () => {
-                clearTimers();
-                hideConnStep();
-                document.getElementById('displayRoomCode').textContent = roomCode;
-                setStatus(`Salon ${roomCode}`, 'bg-amber-400');
-                showView('waitingView');
-            });
-            peer.on('connection', (c) => {
-                if (conn && conn.open) { try { c.close(); } catch (e) {} return; }
-                conn = c;
-                bindConn();
-            });
-            peer.on('error', (err) => {
-                clearTimers();
-                hideConnStep();
-                if (err && err.type === 'unavailable-id') {
-                    cleanupNet();
-                    setStatus('Hors salon', 'bg-slate-400');
-                    alertLobby('Ce code de salon est déjà utilisé. Réessayez.');
-                    showView('lobbyView');
-                    return;
-                }
-                setupBridgeHost(roomCode);
-                document.getElementById('displayRoomCode').textContent = roomCode;
-                setStatus(`Pont ${roomCode}`, 'bg-amber-400');
-                showView('waitingView');
-                toast('P2P indisponible : bascule automatique sur Pont Onglets.');
-            });
-        };
-
-        document.getElementById('joinRoomBtn').onclick = () => {
-            clearLobbyAlert();
-            const norm = normalizeRoomCode(document.getElementById('joinCodeInput').value);
-            if (!norm || norm.length < 6) return alertLobby('Entrez un code de salon valide (ex: HUB-123456).');
-            document.getElementById('joinCodeInput').value = norm;
-            cleanupNet();
-            myName = document.getElementById('pseudoInput').value.trim() || 'Invité';
-            isHost = false;
-            roomCode = norm;
-            transportMode = 'peer';
-
-            // Si un salon existe déjà dans le même navigateur / autre onglet, connexion instantanée sans délai
-            const localReg = readRoomRegistry(norm);
-            if (localReg && localReg.hostName) {
-                setupBridgeGuest(norm);
-                return;
-            }
-
-            const targetPeerId = `hub20p2p-${norm.replace(/^HUB-/, '').toLowerCase()}`;
-            setStatus('Connexion...', 'bg-amber-400');
-            showConnStep(`Connexion à ${roomCode}...`, true);
-
-            try {
-                peer = createPeerWithStun();
-            } catch (e) {
-                clearTimers();
-                hideConnStep();
-                setStatus('Hors salon', 'bg-slate-400');
-                alertLobby('WebRTC indisponible sur ce navigateur.', [
-                    { label: 'Pont Onglets', onClick: () => setupBridgeGuest(norm) },
-                    { label: 'Mode Local 2J', cls: 'px-3 py-1 rounded bg-slate-700 text-white text-xs font-bold cursor-pointer', onClick: () => document.getElementById('localModeBtn').click() }
-                ]);
-                return;
-            }
-
-            joinTimeoutId = setTimeout(() => {
-                if (!conn || !conn.open) {
-                    cleanupNet();
-                    setStatus('Hors salon', 'bg-slate-400');
-                    alertLobby(`Délai dépassé pour ${roomCode} (réseau ou pare-feu restrictif).`, [
-                        { label: 'Réessayer', onClick: () => document.getElementById('joinRoomBtn').click() },
-                        { label: 'Pont Onglets', cls: 'px-3 py-1 rounded bg-flat-success text-white text-xs font-bold cursor-pointer', onClick: () => setupBridgeGuest(norm) },
-                        { label: 'Mode Local 2J', cls: 'px-3 py-1 rounded bg-slate-700 text-white text-xs font-bold cursor-pointer', onClick: () => document.getElementById('localModeBtn').click() }
-                    ]);
-                }
-            }, 6500);
-
-            peer.on('open', () => {
-                if (joinTimeoutId) showConnStep(`Établissement du canal vers ${roomCode}...`, true);
-                try {
-                    conn = peer.connect(targetPeerId, { reliable: true });
-                    bindConn();
-                } catch (err) {
-                    clearTimers();
-                    cleanupNet();
-                    setStatus('Hors salon', 'bg-slate-400');
-                    alertLobby('Impossible d’ouvrir le canal P2P.', [
-                        { label: 'Réessayer', onClick: () => document.getElementById('joinRoomBtn').click() },
-                        { label: 'Mode Local 2J', cls: 'px-3 py-1 rounded bg-slate-700 text-white text-xs font-bold cursor-pointer', onClick: () => document.getElementById('localModeBtn').click() }
-                    ]);
-                }
-            });
-            peer.on('error', (err) => {
-                clearTimers();
-                cleanupNet();
-                setStatus('Hors salon', 'bg-slate-400');
-                const detail = err && err.type === 'peer-unavailable'
-                    ? `Salon ${roomCode} introuvable ou hôte hors ligne.`
-                    : `Connexion P2P interrompue (${err?.type || 'réseau'}).`;
-                alertLobby(detail, [
-                    { label: 'Réessayer', onClick: () => document.getElementById('joinRoomBtn').click() },
-                    { label: 'Pont Onglets', cls: 'px-3 py-1 rounded bg-flat-success text-white text-xs font-bold cursor-pointer', onClick: () => setupBridgeGuest(norm) },
-                    { label: 'Mode Local 2J', cls: 'px-3 py-1 rounded bg-slate-700 text-white text-xs font-bold cursor-pointer', onClick: () => document.getElementById('localModeBtn').click() }
-                ]);
-            });
-        };
-
-        document.getElementById('localModeBtn').onclick = () => {
-            clearLobbyAlert();
-            cleanupNet();
-            isLocal = true; isHost = true; transportMode = 'local';
-            myName = document.getElementById('pseudoInput').value.trim() || 'Joueur 1';
-            oppName = 'Joueur 2';
-            sessionScores = [0, 0];
-            chatMsgs = [];
-            document.getElementById('chatBox').classList.add('hidden');
-            setStatus('Mode Local (2J)', 'bg-flat-primary');
-            openCatalog();
-        };
-
-        document.getElementById('copyCodeBtn').onclick = () => copyText(roomCode, `Code ${roomCode} copié !`);
-        document.getElementById('copyLinkBtn').onclick = () => {
-            const u = new URL(window.location.href);
-            u.searchParams.set('room', roomCode);
-            copyText(u.toString(), 'Lien copié !');
-        };
-        document.getElementById('cancelWaitingBtn').onclick = () => { cleanupNet(); setStatus('Hors salon', 'bg-slate-400'); showView('lobbyView'); };
-        document.getElementById('leaveFromCatalogBtn').onclick = () => { sendNet({ type: 'bye' }); cleanupNet(); setStatus('Hors salon', 'bg-slate-400'); showView('lobbyView'); };
-        document.getElementById('leaveAllBtn').onclick = () => { sendNet({ type: 'bye' }); cleanupNet(); setStatus('Hors salon', 'bg-slate-400'); showView('lobbyView'); };
-
-        function bindConn() {
-            conn.on('open', () => {
-                clearTimers();
-                transportMode = 'peer';
-                toast(`Connecté au salon ${roomCode} !`);
-                activateSession(`P2P • ${roomCode}`, 'bg-flat-success', true);
-            });
-            conn.on('error', () => {
-                clearTimers();
-                hideConnStep();
-                alertLobby('Erreur de canal de données P2P.', [
-                    { label: 'Réessayer', onClick: () => document.getElementById('joinRoomBtn').click() },
-                    { label: 'Mode Local 2J', cls: 'px-3 py-1 rounded bg-slate-700 text-white text-xs font-bold cursor-pointer', onClick: () => document.getElementById('localModeBtn').click() }
-                ]);
-            });
-            conn.on('data', (d) => handleIncomingPacket(d));
-            conn.on('close', () => {
-                clearTimers();
-                hideConnStep();
-                toast('Adversaire déconnecté.');
-            });
+            document.body.removeChild(ta);
         }
 
-        function syncState() {
-            sendNet({ type: 'state', state: gameState, scores: sessionScores });
-            renderActiveGame();
-        }
-
-        function awardWin(winnerIdx) {
-            if (winnerIdx === 0 || winnerIdx === 1) {
-                sessionScores[winnerIdx]++;
-                sfxWin();
-            }
-            gameState.winner = winnerIdx;
-            syncState();
-        }
-
-        /* =====================================================
-           3. CATALOGUE & CHAT
-        ===================================================== */
-        function updatePlayerBadges() {
-            document.getElementById('p1Badge').textContent = `👑 Hôte : ${pName(0)}`;
-            document.getElementById('p2Badge').textContent = `🎮 Invité : ${pName(1)}`;
-            document.getElementById('roleNotice').textContent = isHost || isLocal
-                ? 'Cliquez sur un jeu pour lancer la partie'
-                : "En attente du choix de l'hôte...";
-        }
-
-        function openCatalog() {
+        /* =============================================================
+           3. NAVIGATION CATALOGUE / PARTIE & NOTES
+        ============================================================= */
+        function showCatalogView() {
             activeGameId = null;
-            updatePlayerBadges();
-            const grid = document.getElementById('gamesGrid');
-            grid.innerHTML = GAMES.map(g => `
-                <button data-gid="${g.id}" class="game-card text-left p-4 rounded-xl bg-flat-surface border-2 border-flat-border ${isHost || isLocal ? 'hover:border-flat-primary cursor-pointer' : 'opacity-80 cursor-default'} transition-colors flex flex-col gap-2">
-                    <div class="flex items-center gap-2.5">
-                        <span class="text-2xl w-10 h-10 rounded-lg bg-flat-bg border-2 border-flat-border flex items-center justify-center">${g.icon}</span>
-                        <h3 class="font-extrabold text-sm text-flat-text">${g.name}</h3>
-                    </div>
-                    <p class="text-xs text-flat-muted font-medium">${g.desc}</p>
-                </button>
-            `).join('');
-
-            if (isHost || isLocal) {
-                grid.querySelectorAll('.game-card').forEach(btn => {
-                    btn.onclick = () => {
-                        sfxClick();
-                        const gid = btn.dataset.gid;
-                        const init = createGameState(gid);
-                        launchGame(gid, init, true);
-                    };
-                });
-            }
-            showView('catalogView');
+            document.getElementById('catalogSection').classList.remove('hidden');
+            document.getElementById('gameSection').classList.add('hidden');
+            document.getElementById('gameSection').classList.remove('flex');
+            renderCatalog();
         }
 
-        document.getElementById('backToCatalogBtn').onclick = () => {
-            if (!isHost && !isLocal) return toast("Seul l'hôte peut changer de jeu.");
-            sendNet({ type: 'catalog' });
-            openCatalog();
-        };
+        function showGameView() {
+            document.getElementById('catalogSection').classList.add('hidden');
+            document.getElementById('gameSection').classList.remove('hidden');
+            document.getElementById('gameSection').classList.add('flex');
+            const meta = GAMES.find(g => g.id === activeGameId) || GAMES[0];
+            document.getElementById('activeGameIcon').textContent = meta.icon;
+            document.getElementById('activeGameTitle').textContent = meta.name;
+            document.getElementById('activeGameSub').textContent = meta.desc;
+            updateScoreboard();
+        }
 
-        document.getElementById('rematchBtn').onclick = () => {
-            if (!activeGameId) return;
-            const init = createGameState(activeGameId);
-            launchGame(activeGameId, init, true);
-        };
+        function updateScoreboard() {
+            document.getElementById('scoreLabelP1').textContent = getPlayerName(0);
+            document.getElementById('scoreLabelP2').textContent = getPlayerName(1);
+            document.getElementById('scoreValueP1').textContent = scores[0];
+            document.getElementById('scoreValueP2').textContent = scores[1];
+        }
 
-        function addChat(sender, text, isMe) {
-            chatMsgs.push({ sender, text, isMe });
-            const box = document.getElementById('chatMessages');
-            box.innerHTML = chatMsgs.map(m => `
-                <div class="p-1.5 rounded-lg ${m.isMe ? 'bg-blue-100 text-blue-900 text-right' : 'bg-flat-surface border border-flat-border text-flat-text'}">
-                    <span class="font-extrabold text-[10px] block">${esc(m.sender)}</span>
-                    <span>${esc(m.text)}</span>
+        function addNote(author, text, isSystem = false) {
+            notes.push({ author, text, isSystem });
+            renderNotes();
+        }
+
+        function renderNotes() {
+            const box = document.getElementById('notesList');
+            if (!notes.length) {
+                box.innerHTML = '<p class="text-flat-muted italic text-center py-10">Aucune note pour l’instant.</p>';
+                return;
+            }
+            box.innerHTML = notes.map(n => `
+                <div class="p-2 rounded-lg border ${n.isSystem ? 'bg-blue-50 border-blue-200 text-flat-primaryDark font-semibold' : 'bg-flat-surface border-flat-border text-flat-text'}">
+                    <span class="font-extrabold text-[10px] uppercase block text-flat-muted">${escapeHtml(n.author)}</span>
+                    <span>${escapeHtml(n.text)}</span>
                 </div>
             `).join('');
             box.scrollTop = box.scrollHeight;
         }
-        document.getElementById('chatForm').onsubmit = (e) => {
-            e.preventDefault();
-            const inp = document.getElementById('chatInput');
-            const t = inp.value.trim();
-            if (!t) return;
-            inp.value = '';
-            addChat(myName, t, true);
-            sendNet({ type: 'chat', sender: myName, text: t });
-        };
 
-        function updateScoreUI() {
-            document.getElementById('scoreNameP1').textContent = pName(0);
-            document.getElementById('scoreNameP2').textContent = pName(1);
-            document.getElementById('scoreValP1').textContent = sessionScores[0];
-            document.getElementById('scoreValP2').textContent = sessionScores[1];
+        function escapeHtml(str) {
+            return String(str).replace(/[&<>"']/g, m => ({
+                '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+            }[m]));
         }
 
-        function launchGame(gid, state, broadcast) {
-            activeGameId = gid;
-            gameState = state;
-            const meta = GAMES.find(g => g.id === gid);
-            document.getElementById('activeGameIcon').textContent = meta.icon;
-            document.getElementById('activeGameTitle').textContent = meta.name;
-            document.getElementById('backToCatalogBtn').classList.toggle('hidden', !(isHost || isLocal));
-            if (broadcast) sendNet({ type: 'startGame', gameId: gid, state });
-            updateScoreUI();
-            showView('gameView');
+        function renderCatalog() {
+            const q = (document.getElementById('gameSearchInput')?.value || '').trim().toLowerCase();
+            const list = GAMES.filter(g => !q || g.name.toLowerCase().includes(q) || g.desc.toLowerCase().includes(q));
+            const grid = document.getElementById('gamesGrid');
+            if (!list.length) {
+                grid.innerHTML = '<div class="col-span-full bg-flat-surface border-2 border-flat-border rounded-xl p-6 text-center text-sm font-semibold text-flat-muted">Aucun jeu ne correspond à votre recherche.</div>';
+                return;
+            }
+            grid.innerHTML = list.map(g => `
+                <button type="button" data-game-id="${g.id}" class="game-tile text-left bg-flat-surface hover:border-flat-primary border-2 border-flat-border rounded-xl p-4 flex flex-col justify-between gap-3 cursor-pointer transition-colors">
+                    <div class="flex items-start gap-3">
+                        <span class="w-11 h-11 rounded-lg bg-flat-bg border-2 border-flat-border flex items-center justify-center text-2xl shrink-0">${g.icon}</span>
+                        <div>
+                            <h3 class="font-extrabold text-sm text-flat-text">${escapeHtml(g.name)}</h3>
+                            <p class="text-xs text-flat-muted mt-0.5 leading-relaxed">${escapeHtml(g.desc)}</p>
+                        </div>
+                    </div>
+                    <div class="flex items-center justify-between pt-2 border-t border-flat-border text-xs font-extrabold text-flat-primary">
+                        <span>Jouer maintenant</span>
+                        <i class="fa-solid fa-play"></i>
+                    </div>
+                </button>
+            `).join('');
+
+            grid.querySelectorAll('.game-tile').forEach(btn => {
+                btn.onclick = () => startGame(btn.dataset.gameId);
+            });
+        }
+
+        function startGame(gameId) {
+            activeGameId = gameId;
+            gameState = createInitialState(gameId);
+            notes = [];
+            const meta = GAMES.find(g => g.id === gameId);
+            addNote('Système', `Nouvelle partie : ${meta ? meta.name : gameId}.`, true);
+            showGameView();
+            renderNotes();
             renderActiveGame();
+            if (playMode === 'code') generateShareCode();
+            sfxMove();
         }
 
-        /* =====================================================
-           4. INITIALISATION DES 20 JEUX
-        ===================================================== */
-        function createGameState(id) {
+        function finishRound(winnerIdx) {
+            if (winnerIdx === 0 || winnerIdx === 1) {
+                scores[winnerIdx] += 1;
+                updateScoreboard();
+                addNote('Résultat', `Victoire de ${getPlayerName(winnerIdx)} !`, true);
+                sfxWin();
+            } else {
+                addNote('Résultat', 'Manche nulle.', true);
+                playTone(390, 0.14, 'sine');
+            }
+            gameState.winner = winnerIdx;
+            renderActiveGame();
+            if (playMode === 'code') generateShareCode();
+        }
+
+        function commitMove() {
+            sfxMove();
+            renderActiveGame();
+            if (playMode === 'code') generateShareCode();
+        }
+
+        /* =============================================================
+           4. ÉTATS INITIAUX DES 20 JEUX
+        ============================================================= */
+        function createInitialState(id) {
             switch (id) {
-                case 'ttt': return { board: Array(9).fill(''), turn: 0, winner: null };
-                case 'connect4': return { board: Array.from({ length: 6 }, () => Array(7).fill(null)), turn: 0, winner: null };
-                case 'gomoku': return { board: Array.from({ length: 13 }, () => Array(13).fill(null)), turn: 0, winner: null };
-                case 'othello': {
-                    const b = Array.from({ length: 8 }, () => Array(8).fill(null));
-                    b[3][3] = 1; b[4][4] = 1; b[3][4] = 0; b[4][3] = 0;
-                    return { board: b, turn: 0, winner: null };
-                }
                 case 'dames': {
-                    const b = Array.from({ length: 10 }, () => Array(10).fill(0));
-                    for (let r = 0; r < 10; r++) for (let c = 0; c < 10; c++) if ((r + c) % 2 === 1) {
-                        if (r < 4) b[r][c] = 3; else if (r > 5) b[r][c] = 1;
+                    const board = Array.from({ length: 10 }, () => Array(10).fill(0));
+                    for (let r = 0; r < 10; r++) {
+                        for (let c = 0; c < 10; c++) {
+                            if ((r + c) % 2 === 1) {
+                                if (r < 4) board[r][c] = 3; // Noir (J2)
+                                else if (r > 5) board[r][c] = 1; // Blanc (J1)
+                            }
+                        }
                     }
-                    return { board: b, turn: 0, sel: null, winner: null };
+                    return { board, turn: 0, selected: null, winner: null };
                 }
                 case 'chess': {
-                    const row0 = ['r','n','b','q','k','b','n','r'];
-                    const b = [
-                        [...row0], Array(8).fill('p'),
-                        ...Array.from({ length: 4 }, () => Array(8).fill('')),
-                        Array(8).fill('P'), row0.map(x => x.toUpperCase())
+                    const back = ['r', 'n', 'b', 'q', 'k', 'b', 'n', 'r'];
+                    const board = [
+                        [...back],
+                        Array(8).fill('p'),
+                        Array(8).fill(''),
+                        Array(8).fill(''),
+                        Array(8).fill(''),
+                        Array(8).fill(''),
+                        Array(8).fill('P'),
+                        back.map(x => x.toUpperCase())
                     ];
-                    return { board: b, turn: 0, sel: null, winner: null };
-                }
-                case 'nim': return { count: 21, turn: 0, winner: null };
-                case 'dice': return { scores: [0, 0], current: 0, lastDie: 1, turn: 0, winner: null };
-                case 'rps': return { picks: [null, null], last: null, roundScores: [0, 0], turn: 0, winner: null };
-                case 'rpsls': return { picks: [null, null], last: null, roundScores: [0, 0], turn: 0, winner: null };
-                case 'war': {
-                    const vals = [2,3,4,5,6,7,8,9,10,11,12,13,14];
-                    let deck = [];
-                    ['♠','♥','♦','♣'].forEach(s => vals.forEach(v => deck.push({ v, s })));
-                    deck.sort(() => Math.random() - 0.5);
-                    return { d0: deck.slice(0, 26), d1: deck.slice(26), last: null, turn: 0, winner: null };
-                }
-                case 'memory': {
-                    const icons = ['🍎','🍌','🍇','🍓','🍒','🍑','🥝','🍍'];
-                    const cards = [...icons, ...icons].sort(() => Math.random() - 0.5).map(v => ({ v, open: false, done: false }));
-                    return { cards, flipped: [], scores: [0, 0], turn: 0, winner: null };
-                }
-                case 'sos': return { board: Array.from({ length: 6 }, () => Array(6).fill('')), letter: 'S', scores: [0, 0], turn: 0, winner: null };
-                case 'mancala': return { pits: [4,4,4,4,4,4,0,4,4,4,4,4,4,0], turn: 0, winner: null };
-                case 'dots': {
-                    return {
-                        h: Array.from({ length: 5 }, () => Array(4).fill(false)),
-                        v: Array.from({ length: 4 }, () => Array(5).fill(false)),
-                        boxes: Array.from({ length: 4 }, () => Array(4).fill(null)),
-                        scores: [0, 0], turn: 0, winner: null
-                    };
-                }
-                case 'ludo': return { pos: [-1, -1], die: 1, turn: 0, winner: null };
-                case 'battleship': {
-                    const placeShips = () => {
-                        const g = Array.from({ length: 8 }, () => Array(8).fill(0));
-                        let placed = 0;
-                        while (placed < 8) {
-                            const r = Math.floor(Math.random() * 8), c = Math.floor(Math.random() * 8);
-                            if (g[r][c] === 0) { g[r][c] = 1; placed++; }
-                        }
-                        return g;
-                    };
-                    return { ships: [placeShips(), placeShips()], hits: [0, 0], turn: 0, winner: null };
-                }
-                case 'mastermind': {
-                    const colors = ['R','B','G','Y','P','O'];
-                    const secret = Array.from({ length: 4 }, () => colors[Math.floor(Math.random() * 6)]);
-                    return { secret, guesses: [], turn: 0, winner: null };
-                }
-                case 'hangman': {
-                    const words = ['ORDINATEUR','JAVASCRIPT','STRATEGIE','MULTIJOUER','CHAMPION','AVENTURE','PYRAMIDE','PLANETE'];
-                    const word = words[Math.floor(Math.random() * words.length)];
-                    return { word, used: [], wrongs: 0, turn: 0, winner: null };
+                    return { board, turn: 0, selected: null, winner: null };
                 }
                 case 'uno': {
-                    const colors = ['R','B','G','Y'];
-                    const mkCard = () => {
-                        const r = Math.random();
-                        if (r < 0.08) return { c: 'W', v: '+4' };
-                        if (r < 0.16) return { c: 'W', v: 'J' };
+                    const colors = ['R', 'B', 'G', 'Y'];
+                    const drawCard = () => {
+                        const roll = Math.random();
+                        if (roll < 0.08) return { c: 'W', v: '+4' };
+                        if (roll < 0.16) return { c: 'W', v: 'J' };
                         const c = colors[Math.floor(Math.random() * 4)];
-                        if (r < 0.25) return { c, v: '+2' };
-                        if (r < 0.34) return { c, v: '⊘' };
-                        if (r < 0.43) return { c, v: '⇄' };
+                        if (roll < 0.25) return { c, v: '+2' };
+                        if (roll < 0.34) return { c, v: '⊘' };
+                        if (roll < 0.43) return { c, v: '⇄' };
                         return { c, v: String(Math.floor(Math.random() * 10)) };
                     };
                     const top = { c: colors[Math.floor(Math.random() * 4)], v: String(Math.floor(Math.random() * 10)) };
                     return {
-                        hands: [Array.from({ length: 7 }, mkCard), Array.from({ length: 7 }, mkCard)],
-                        top, color: top.c, turn: 0, winner: null
+                        hands: [Array.from({ length: 7 }, drawCard), Array.from({ length: 7 }, drawCard)],
+                        top,
+                        activeColor: top.c,
+                        turn: 0,
+                        winner: null
                     };
                 }
-                default: return { turn: 0, winner: null };
-            }
-        }
-
-        /* =====================================================
-           5. RENDU DYNAMIQUE DES 20 JEUX
-        ===================================================== */
-        function renderActiveGame() {
-            updateScoreUI();
-            const banner = document.getElementById('turnBanner');
-            if (gameState.winner === 'draw') {
-                banner.textContent = 'Match nul !';
-                banner.className = 'px-3 py-1.5 rounded-lg text-xs font-extrabold uppercase border-2 border-flat-warning bg-amber-100 text-amber-900';
-            } else if (gameState.winner === 0 || gameState.winner === 1) {
-                banner.textContent = `Victoire : ${pName(gameState.winner)} !`;
-                banner.className = 'px-3 py-1.5 rounded-lg text-xs font-extrabold uppercase border-2 border-flat-success bg-emerald-100 text-emerald-900';
-            } else {
-                banner.textContent = `Tour : ${pName(gameState.turn)}`;
-                banner.className = canPlay(gameState.turn)
-                    ? 'px-3 py-1.5 rounded-lg text-xs font-extrabold uppercase border-2 border-flat-primary bg-blue-100 text-blue-900'
-                    : 'px-3 py-1.5 rounded-lg text-xs font-extrabold uppercase border-2 border-flat-border bg-flat-bg text-flat-muted';
-            }
-
-            const c = document.getElementById('gameBoardContainer');
-            c.innerHTML = '';
-
-            const renderers = {
-                ttt: renderTTT, connect4: renderConnect4, gomoku: renderGomoku, othello: renderOthello,
-                dames: renderDames, chess: renderChess, nim: renderNim, dice: renderDice,
-                rps: renderRPS, rpsls: renderRPSLS, war: renderWar, memory: renderMemory,
-                sos: renderSOS, mancala: renderMancala, dots: renderDots, ludo: renderLudo,
-                battleship: renderBattleship, mastermind: renderMastermind, hangman: renderHangman, uno: renderUno
-            };
-            if (renderers[activeGameId]) renderers[activeGameId](c);
-        }
-
-        // 1. Morpion
-        function renderTTT(c) {
-            const g = document.createElement('div');
-            g.className = 'grid grid-cols-3 gap-2 w-full max-w-[300px]';
-            gameState.board.forEach((v, i) => {
-                const btn = document.createElement('button');
-                btn.className = 'board-square bg-flat-bg border-2 border-flat-border rounded-xl text-4xl font-extrabold flex items-center justify-center hover:border-flat-primary cursor-pointer';
-                btn.textContent = v;
-                btn.style.color = v === 'X' ? '#2563eb' : '#ef4444';
-                btn.onclick = () => {
-                    if (gameState.winner !== null || v || !canPlay(gameState.turn)) return;
-                    gameState.board[i] = gameState.turn === 0 ? 'X' : 'O';
-                    const lines = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
-                    const win = lines.some(([a,b,d]) => gameState.board[a] && gameState.board[a] === gameState.board[b] && gameState.board[a] === gameState.board[d]);
-                    if (win) return awardWin(gameState.turn);
-                    if (gameState.board.every(Boolean)) return awardWin('draw');
-                    gameState.turn = 1 - gameState.turn; sfxClick(); syncState();
-                };
-                g.appendChild(btn);
-            });
-            c.appendChild(g);
-        }
-
-        // 2. Puissance 4
-        function renderConnect4(c) {
-            const wrap = document.createElement('div');
-            wrap.className = 'bg-flat-primary p-3 rounded-xl border-2 border-blue-800 grid grid-cols-7 gap-2 w-full max-w-[420px]';
-            for (let r = 0; r < 6; r++) for (let col = 0; col < 7; col++) {
-                const v = gameState.board[r][col];
-                const cell = document.createElement('button');
-                cell.className = `board-square rounded-full border-2 border-blue-900 cursor-pointer ${v === 0 ? 'bg-flat-danger' : v === 1 ? 'bg-flat-warning' : 'bg-flat-surface'}`;
-                cell.onclick = () => {
-                    if (gameState.winner !== null || !canPlay(gameState.turn)) return;
-                    let targetR = -1;
-                    for (let rr = 5; rr >= 0; rr--) if (gameState.board[rr][col] === null) { targetR = rr; break; }
-                    if (targetR === -1) return;
-                    gameState.board[targetR][col] = gameState.turn;
-                    if (checkLine(gameState.board, 6, 7, targetR, col, gameState.turn, 4)) return awardWin(gameState.turn);
-                    gameState.turn = 1 - gameState.turn; sfxClick(); syncState();
-                };
-                wrap.appendChild(cell);
-            }
-            c.appendChild(wrap);
-        }
-
-        function checkLine(b, rows, cols, r, col, p, need) {
-            const dirs = [[0,1],[1,0],[1,1],[1,-1]];
-            for (const [dr, dc] of dirs) {
-                let cnt = 1;
-                for (const s of [1, -1]) {
-                    let nr = r + dr*s, nc = col + dc*s;
-                    while (nr>=0 && nr<rows && nc>=0 && nc<cols && b[nr][nc] === p) { cnt++; nr += dr*s; nc += dc*s; }
+                case 'ludo':
+                    return { pos: [-1, -1], lastDie: 1, turn: 0, winner: null };
+                case 'connect4':
+                    return { board: Array.from({ length: 6 }, () => Array(7).fill(null)), turn: 0, winner: null };
+                case 'ttt':
+                    return { board: Array(9).fill(''), turn: 0, winner: null };
+                case 'battleship': {
+                    const makeFleet = () => {
+                        const grid = Array.from({ length: 8 }, () => Array(8).fill(0));
+                        let count = 0;
+                        while (count < 8) {
+                            const r = Math.floor(Math.random() * 8);
+                            const c = Math.floor(Math.random() * 8);
+                            if (grid[r][c] === 0) { grid[r][c] = 1; count++; }
+                        }
+                        return grid;
+                    };
+                    return { fleets: [makeFleet(), makeFleet()], hits: [0, 0], turn: 0, winner: null };
                 }
-                if (cnt >= need) return true;
+                case 'othello': {
+                    const board = Array.from({ length: 8 }, () => Array(8).fill(null));
+                    board[3][3] = 1; board[4][4] = 1;
+                    board[3][4] = 0; board[4][3] = 0;
+                    return { board, turn: 0, winner: null };
+                }
+                case 'gomoku':
+                    return { board: Array.from({ length: 13 }, () => Array(13).fill(null)), turn: 0, winner: null };
+                case 'mancala':
+                    return { pits: [4, 4, 4, 4, 4, 4, 0, 4, 4, 4, 4, 4, 4, 0], turn: 0, winner: null };
+                case 'dots':
+                    return { boxes: Array.from({ length: 4 }, () => Array(4).fill(null)), scores: [0, 0], turn: 0, winner: null };
+                case 'nim':
+                    return { matches: 21, turn: 0, winner: null };
+                case 'mastermind': {
+                    const palette = ['R', 'B', 'G', 'Y', 'P', 'O'];
+                    const secret = Array.from({ length: 4 }, () => palette[Math.floor(Math.random() * 6)]);
+                    return { secret, guesses: [], turn: 0, winner: null };
+                }
+                case 'hangman': {
+                    const words = ['ORDINATEUR', 'VICTOIRE', 'STRATEGIE', 'CHAMPION', 'AVENTURE', 'PYRAMIDE', 'HORIZON'];
+                    const word = words[Math.floor(Math.random() * words.length)];
+                    return { word, guessed: [], wrong: 0, turn: 0, winner: null };
+                }
+                case 'rps':
+                    return { picks: [null, null], roundWins: [0, 0], lastResult: '', turn: 0, winner: null };
+                case 'war': {
+                    const deck = [];
+                    ['♠', '♥', '♦', '♣'].forEach(suit => {
+                        for (let v = 2; v <= 14; v++) deck.push({ v, suit });
+                    });
+                    deck.sort(() => Math.random() - 0.5);
+                    return { p0: deck.slice(0, 26), p1: deck.slice(26), lastPair: null, turn: 0, winner: null };
+                }
+                case 'memory': {
+                    const symbols = ['🍎', '🍌', '🍇', '🍓', '🍒', '🍑', '🥝', '🍍'];
+                    const cards = [...symbols, ...symbols]
+                        .sort(() => Math.random() - 0.5)
+                        .map(sym => ({ sym, open: false, matched: false }));
+                    return { cards, flipped: [], pairs: [0, 0], turn: 0, winner: null };
+                }
+                case 'rpsls':
+                    return { picks: [null, null], roundWins: [0, 0], lastResult: '', turn: 0, winner: null };
+                case 'dice':
+                    return { totals: [0, 0], pot: 0, die: 1, turn: 0, winner: null };
+                case 'sos':
+                    return { board: Array.from({ length: 6 }, () => Array(6).fill('')), letter: 'S', points: [0, 0], turn: 0, winner: null };
+                default:
+                    return { turn: 0, winner: null };
+            }
+        }
+
+        /* =============================================================
+           5. RENDU DES 20 JEUX INTERACTIFS
+        ============================================================= */
+        function renderActiveGame() {
+            updateScoreboard();
+            const banner = document.getElementById('turnIndicator');
+            if (gameState.winner === 'draw') {
+                banner.textContent = 'Match nul';
+                banner.className = 'px-3.5 py-1.5 rounded-lg text-xs font-extrabold uppercase tracking-wide border-2 border-flat-warning bg-amber-50 text-amber-800';
+            } else if (gameState.winner === 0 || gameState.winner === 1) {
+                banner.textContent = `Gagné : ${getPlayerName(gameState.winner)}`;
+                banner.className = 'px-3.5 py-1.5 rounded-lg text-xs font-extrabold uppercase tracking-wide border-2 border-flat-success bg-emerald-50 text-emerald-800';
+            } else {
+                banner.textContent = `Tour de ${getPlayerName(gameState.turn)}`;
+                banner.className = 'px-3.5 py-1.5 rounded-lg text-xs font-extrabold uppercase tracking-wide border-2 border-flat-primary bg-blue-50 text-flat-primaryDark';
+            }
+
+            const container = document.getElementById('gameBoardContainer');
+            container.innerHTML = '';
+
+            const map = {
+                dames: renderDames, chess: renderChess, uno: renderUno, ludo: renderLudo,
+                connect4: renderConnect4, ttt: renderTTT, battleship: renderBattleship, othello: renderOthello,
+                gomoku: renderGomoku, mancala: renderMancala, dots: renderDots, nim: renderNim,
+                mastermind: renderMastermind, hangman: renderHangman, rps: renderRPS, war: renderWar,
+                memory: renderMemory, rpsls: renderRPSLS, dice: renderDice, sos: renderSOS
+            };
+            if (map[activeGameId]) map[activeGameId](container);
+        }
+
+        function checkLine(board, rows, cols, r, c, player, need) {
+            const dirs = [[0, 1], [1, 0], [1, 1], [1, -1]];
+            for (const [dr, dc] of dirs) {
+                let count = 1;
+                for (const sign of [1, -1]) {
+                    let nr = r + dr * sign;
+                    let nc = c + dc * sign;
+                    while (nr >= 0 && nr < rows && nc >= 0 && nc < cols && board[nr][nc] === player) {
+                        count++;
+                        nr += dr * sign;
+                        nc += dc * sign;
+                    }
+                }
+                if (count >= need) return true;
             }
             return false;
         }
 
-        // 3. Gomoku (13x13)
-        function renderGomoku(c) {
-            const g = document.createElement('div');
-            g.className = 'grid gap-0.5 bg-amber-800 p-1.5 rounded-lg border-2 border-flat-text w-full max-w-[440px]';
-            g.style.gridTemplateColumns = 'repeat(13, minmax(0, 1fr))';
-            for (let r = 0; r < 13; r++) for (let col = 0; col < 13; col++) {
-                const v = gameState.board[r][col];
-                const b = document.createElement('button');
-                b.className = 'board-square bg-amber-200 flex items-center justify-center cursor-pointer';
-                if (v === 0) b.innerHTML = '<span class="w-4/5 h-4/5 rounded-full bg-flat-text"></span>';
-                if (v === 1) b.innerHTML = '<span class="w-4/5 h-4/5 rounded-full bg-white border border-slate-500"></span>';
-                b.onclick = () => {
-                    if (gameState.winner !== null || v !== null || !canPlay(gameState.turn)) return;
-                    gameState.board[r][col] = gameState.turn;
-                    if (checkLine(gameState.board, 13, 13, r, col, gameState.turn, 5)) return awardWin(gameState.turn);
-                    gameState.turn = 1 - gameState.turn; sfxClick(); syncState();
-                };
-                g.appendChild(b);
-            }
-            c.appendChild(g);
-        }
-
-        // 4. Othello
-        function renderOthello(c) {
-            const g = document.createElement('div');
-            g.className = 'grid grid-cols-8 gap-1 bg-emerald-800 p-2 rounded-xl border-2 border-flat-text w-full max-w-[380px]';
-            for (let r = 0; r < 8; r++) for (let col = 0; col < 8; col++) {
-                const v = gameState.board[r][col];
-                const b = document.createElement('button');
-                b.className = 'board-square bg-emerald-600 rounded flex items-center justify-center cursor-pointer hover:bg-emerald-500';
-                if (v === 0) b.innerHTML = '<span class="w-4/5 h-4/5 rounded-full bg-flat-text"></span>';
-                if (v === 1) b.innerHTML = '<span class="w-4/5 h-4/5 rounded-full bg-white"></span>';
-                b.onclick = () => {
-                    if (gameState.winner !== null || v !== null || !canPlay(gameState.turn)) return;
-                    const flips = [];
-                    [[-1,-1],[-1,0],[-1,1],[0,-1],[0,1],[1,-1],[1,0],[1,1]].forEach(([dr,dc]) => {
-                        let nr=r+dr, nc=col+dc, line=[];
-                        while (nr>=0 && nr<8 && nc>=0 && nc<8 && gameState.board[nr][nc] === 1 - gameState.turn) {
-                            line.push([nr,nc]); nr+=dr; nc+=dc;
+        // 1. Dames 10x10
+        function renderDames(container) {
+            const grid = document.createElement('div');
+            grid.className = 'grid grid-cols-10 border-2 border-flat-text rounded-lg overflow-hidden w-full max-w-[440px]';
+            for (let r = 0; r < 10; r++) {
+                for (let c = 0; c < 10; c++) {
+                    const v = gameState.board[r][c];
+                    const dark = (r + c) % 2 === 1;
+                    const isSel = gameState.selected && gameState.selected[0] === r && gameState.selected[1] === c;
+                    const cell = document.createElement('button');
+                    cell.type = 'button';
+                    cell.className = `board-square flex items-center justify-center cursor-pointer ${dark ? 'bg-amber-700' : 'bg-amber-100'} ${isSel ? 'ring-4 ring-inset ring-flat-primary' : ''}`;
+                    if (v > 0) {
+                        const isWhite = v === 1 || v === 2;
+                        const isKing = v === 2 || v === 4;
+                        cell.innerHTML = `<span class="w-4/5 h-4/5 rounded-full flex items-center justify-center border-2 font-extrabold text-sm ${isWhite ? 'bg-white border-slate-500 text-amber-600' : 'bg-flat-text border-slate-600 text-amber-300'}">${isKing ? '♛' : ''}</span>`;
+                    }
+                    cell.onclick = () => {
+                        if (gameState.winner !== null) return;
+                        const mine = gameState.turn === 0 ? (v === 1 || v === 2) : (v === 3 || v === 4);
+                        if (mine) {
+                            gameState.selected = [r, c];
+                            return renderActiveGame();
                         }
-                        if (line.length && nr>=0 && nr<8 && nc>=0 && nc<8 && gameState.board[nr][nc] === gameState.turn) flips.push(...line);
-                    });
-                    if (!flips.length) return;
-                    gameState.board[r][col] = gameState.turn;
-                    flips.forEach(([fr,fc]) => gameState.board[fr][fc] = gameState.turn);
-                    gameState.turn = 1 - gameState.turn; sfxClick(); syncState();
-                };
-                g.appendChild(b);
-            }
-            c.appendChild(g);
-        }
-
-        // 5. Dames 10x10
-        function renderDames(c) {
-            const g = document.createElement('div');
-            g.className = 'grid grid-cols-10 border-4 border-flat-text rounded-md overflow-hidden w-full max-w-[440px]';
-            for (let r = 0; r < 10; r++) for (let col = 0; col < 10; col++) {
-                const v = gameState.board[r][col];
-                const dark = (r + col) % 2 === 1;
-                const sel = gameState.sel && gameState.sel[0] === r && gameState.sel[1] === col;
-                const cell = document.createElement('button');
-                cell.className = `board-square flex items-center justify-center ${dark ? 'bg-amber-700' : 'bg-amber-100'} ${sel ? 'ring-4 ring-inset ring-flat-primary' : ''} cursor-pointer`;
-                if (v > 0) {
-                    const white = v === 1 || v === 2;
-                    cell.innerHTML = `<span class="w-4/5 h-4/5 rounded-full flex items-center justify-center border-2 ${white ? 'bg-white border-slate-500 text-amber-500' : 'bg-flat-text border-slate-500 text-amber-400'}">${(v===2||v===4)?'♛':''}</span>`;
-                }
-                cell.onclick = () => {
-                    if (gameState.winner !== null || !canPlay(gameState.turn)) return;
-                    const mine = gameState.turn === 0 ? (v===1||v===2) : (v===3||v===4);
-                    if (mine) { gameState.sel = [r, col]; return renderActiveGame(); }
-                    if (gameState.sel && v === 0 && dark) {
-                        const [sr, sc] = gameState.sel;
-                        const dr = r - sr, dc = col - sc;
-                        const sv = gameState.board[sr][sc];
-                        if (Math.abs(dr) === 1 && Math.abs(dc) === 1) {
-                            gameState.board[r][col] = (sv===1 && r===0) ? 2 : (sv===3 && r===9) ? 4 : sv;
-                            gameState.board[sr][sc] = 0;
-                            gameState.sel = null; gameState.turn = 1 - gameState.turn; sfxClick(); syncState();
-                        } else if (Math.abs(dr) === 2 && Math.abs(dc) === 2) {
-                            const mr = sr + dr/2, mc = sc + dc/2;
-                            if (gameState.board[mr][mc] !== 0) {
-                                gameState.board[mr][mc] = 0;
-                                gameState.board[r][col] = (sv===1 && r===0) ? 2 : (sv===3 && r===9) ? 4 : sv;
+                        if (gameState.selected && v === 0 && dark) {
+                            const [sr, sc] = gameState.selected;
+                            const dr = r - sr;
+                            const dc = c - sc;
+                            const sv = gameState.board[sr][sc];
+                            if (Math.abs(dr) === 1 && Math.abs(dc) === 1) {
+                                gameState.board[r][c] = (sv === 1 && r === 0) ? 2 : (sv === 3 && r === 9) ? 4 : sv;
                                 gameState.board[sr][sc] = 0;
-                                gameState.sel = null;
-                                const flat = gameState.board.flat();
-                                const wCnt = flat.filter(x => x===1||x===2).length;
-                                const bCnt = flat.filter(x => x===3||x===4).length;
-                                if (bCnt === 0) return awardWin(0);
-                                if (wCnt === 0) return awardWin(1);
-                                gameState.turn = 1 - gameState.turn; sfxClick(); syncState();
+                                gameState.selected = null;
+                                gameState.turn = 1 - gameState.turn;
+                                commitMove();
+                            } else if (Math.abs(dr) === 2 && Math.abs(dc) === 2) {
+                                const mr = sr + dr / 2;
+                                const mc = sc + dc / 2;
+                                const mid = gameState.board[mr][mc];
+                                const enemy = gameState.turn === 0 ? (mid === 3 || mid === 4) : (mid === 1 || mid === 2);
+                                if (enemy) {
+                                    gameState.board[mr][mc] = 0;
+                                    gameState.board[r][c] = (sv === 1 && r === 0) ? 2 : (sv === 3 && r === 9) ? 4 : sv;
+                                    gameState.board[sr][sc] = 0;
+                                    gameState.selected = null;
+                                    const flat = gameState.board.flat();
+                                    const whiteLeft = flat.filter(x => x === 1 || x === 2).length;
+                                    const blackLeft = flat.filter(x => x === 3 || x === 4).length;
+                                    if (blackLeft === 0) return finishRound(0);
+                                    if (whiteLeft === 0) return finishRound(1);
+                                    gameState.turn = 1 - gameState.turn;
+                                    commitMove();
+                                }
                             }
                         }
-                    }
-                };
-                g.appendChild(cell);
+                    };
+                    grid.appendChild(cell);
+                }
             }
-            c.appendChild(g);
+            container.appendChild(grid);
         }
 
-        // 6. Échecs 8x8
-        const CHESS_GLYPHS = { K:'♔', Q:'♕', R:'♖', B:'♗', N:'♘', P:'♙', k:'♚', q:'♛', r:'♜', b:'♝', n:'♞', p:'♟' };
-        function renderChess(c) {
-            const g = document.createElement('div');
-            g.className = 'grid grid-cols-8 border-4 border-flat-text rounded-md overflow-hidden w-full max-w-[400px]';
-            for (let r = 0; r < 8; r++) for (let col = 0; col < 8; col++) {
-                const v = gameState.board[r][col];
-                const dark = (r + col) % 2 === 1;
-                const sel = gameState.sel && gameState.sel[0] === r && gameState.sel[1] === col;
-                const cell = document.createElement('button');
-                cell.className = `board-square flex items-center justify-center text-2xl sm:text-3xl ${dark ? 'bg-slate-400' : 'bg-slate-100'} ${sel ? 'ring-4 ring-inset ring-flat-primary' : ''} cursor-pointer`;
-                cell.textContent = CHESS_GLYPHS[v] || '';
-                cell.onclick = () => {
-                    if (gameState.winner !== null || !canPlay(gameState.turn)) return;
-                    const isWhite = v && v === v.toUpperCase();
-                    const mine = v && (gameState.turn === 0 ? isWhite : !isWhite);
-                    if (mine) { gameState.sel = [r, col]; return renderActiveGame(); }
-                    if (gameState.sel) {
-                        const [sr, sc] = gameState.sel;
-                        const target = gameState.board[r][col];
-                        gameState.board[r][col] = gameState.board[sr][sc];
-                        gameState.board[sr][sc] = '';
-                        gameState.sel = null;
-                        if (target === 'k') return awardWin(0);
-                        if (target === 'K') return awardWin(1);
-                        gameState.turn = 1 - gameState.turn; sfxClick(); syncState();
-                    }
-                };
-                g.appendChild(cell);
-            }
-            c.appendChild(g);
-        }
-
-        // 7. Nim / Allumettes
-        function renderNim(c) {
-            const box = document.createElement('div');
-            box.className = 'flex flex-col items-center gap-5';
-            box.innerHTML = `<div class="flex flex-wrap justify-center gap-2 max-w-md">${Array.from({ length: gameState.count }).map(() => `<div class="w-3 h-14 bg-amber-500 rounded-t-full border-t-8 border-red-600"></div>`).join('')}</div><p class="font-extrabold text-flat-text">${gameState.count} allumettes restantes</p>`;
-            const row = document.createElement('div');
-            row.className = 'flex gap-2';
-            [1, 2, 3].forEach(n => {
-                const b = document.createElement('button');
-                b.className = 'px-4 py-2 rounded-lg bg-flat-primary text-white font-bold text-sm disabled:opacity-40 cursor-pointer';
-                b.textContent = `Retirer ${n}`;
-                b.disabled = gameState.winner !== null || n > gameState.count || !canPlay(gameState.turn);
-                b.onclick = () => {
-                    gameState.count -= n;
-                    if (gameState.count <= 0) return awardWin(1 - gameState.turn);
-                    gameState.turn = 1 - gameState.turn; sfxClick(); syncState();
-                };
-                row.appendChild(b);
-            });
-            box.appendChild(row); c.appendChild(box);
-        }
-
-        // 8. Duel de Dés (100 pts)
-        function renderDice(c) {
-            const box = document.createElement('div');
-            box.className = 'flex flex-col items-center gap-4 w-full max-w-sm';
-            box.innerHTML = `
-                <div class="grid grid-cols-2 gap-3 w-full text-center">
-                    <div class="p-3 rounded-lg bg-flat-bg border-2 border-flat-border"><p class="text-xs font-bold text-flat-muted">${esc(pName(0))}</p><p class="text-2xl font-extrabold text-flat-primary">${gameState.scores[0]}/100</p></div>
-                    <div class="p-3 rounded-lg bg-flat-bg border-2 border-flat-border"><p class="text-xs font-bold text-flat-muted">${esc(pName(1))}</p><p class="text-2xl font-extrabold text-flat-success">${gameState.scores[1]}/100</p></div>
-                </div>
-                <div class="w-20 h-20 rounded-2xl bg-white border-4 border-flat-text flex items-center justify-center text-4xl font-extrabold">${gameState.lastDie}</div>
-                <p class="text-sm font-bold text-amber-600">Cumul du tour : ${gameState.current}</p>`;
-            const btns = document.createElement('div');
-            btns.className = 'flex gap-2';
-            const roll = document.createElement('button');
-            roll.className = 'px-4 py-2 rounded-lg bg-flat-primary text-white font-bold text-sm cursor-pointer';
-            roll.textContent = '🎲 Lancer';
-            roll.disabled = gameState.winner !== null || !canPlay(gameState.turn);
-            roll.onclick = () => {
-                const d = 1 + Math.floor(Math.random() * 6);
-                gameState.lastDie = d;
-                if (d === 1) { gameState.current = 0; gameState.turn = 1 - gameState.turn; }
-                else gameState.current += d;
-                sfxClick(); syncState();
-            };
-            const hold = document.createElement('button');
-            hold.className = 'px-4 py-2 rounded-lg bg-flat-success text-white font-bold text-sm cursor-pointer';
-            hold.textContent = '✋ Garder';
-            hold.disabled = gameState.winner !== null || gameState.current === 0 || !canPlay(gameState.turn);
-            hold.onclick = () => {
-                gameState.scores[gameState.turn] += gameState.current;
-                gameState.current = 0;
-                if (gameState.scores[gameState.turn] >= 100) return awardWin(gameState.turn);
-                gameState.turn = 1 - gameState.turn; sfxClick(); syncState();
-            };
-            btns.append(roll, hold); box.appendChild(btns); c.appendChild(box);
-        }
-
-        // 9 & 10. PFC & Chifoumi Plus
-        function renderRPSGeneric(c, opts, winMap) {
-            const box = document.createElement('div');
-            box.className = 'flex flex-col items-center gap-4 text-center';
-            const r = document.createElement('div');
-            r.className = 'flex flex-wrap justify-center gap-2';
-            opts.forEach(o => {
-                const b = document.createElement('button');
-                b.className = 'px-4 py-3 rounded-xl bg-flat-bg border-2 border-flat-border hover:border-flat-primary text-2xl font-bold cursor-pointer';
-                b.innerHTML = `${o.e}<span class="block text-xs mt-1">${o.l}</span>`;
-                b.onclick = () => {
-                    if (gameState.winner !== null) return;
-                    const idx = isLocal ? gameState.turn : (isHost ? 0 : 1);
-                    gameState.picks[idx] = o.k;
-                    if (isLocal) {
-                        if (gameState.picks[0] && gameState.picks[1]) resolveRPS(winMap);
-                        else gameState.turn = 1 - gameState.turn;
-                    } else if (gameState.picks[0] && gameState.picks[1]) {
-                        resolveRPS(winMap);
-                    }
-                    sfxClick(); syncState();
-                };
-                r.appendChild(b);
-            });
-            box.appendChild(r);
-            if (gameState.last) {
-                box.innerHTML += `<p class="text-sm font-bold text-flat-text bg-flat-bg px-4 py-2 rounded-lg border-2 border-flat-border">${gameState.last}</p>`;
-            }
-            box.innerHTML += `<p class="text-xs font-extrabold text-flat-muted">Manches : ${gameState.roundScores[0]} - ${gameState.roundScores[1]} (premier à 3)</p>`;
-            c.appendChild(box);
-        }
-        function resolveRPS(winMap) {
-            const [a, b] = gameState.picks;
-            if (a === b) gameState.last = `Égalité (${a} vs ${b})`;
-            else if (winMap[a].includes(b)) { gameState.roundScores[0]++; gameState.last = `${pName(0)} gagne la manche (${a} > ${b})`; }
-            else { gameState.roundScores[1]++; gameState.last = `${pName(1)} gagne la manche (${b} > ${a})`; }
-            gameState.picks = [null, null]; gameState.turn = 0;
-            if (gameState.roundScores[0] >= 3) awardWin(0);
-            else if (gameState.roundScores[1] >= 3) awardWin(1);
-        }
-        function renderRPS(c) {
-            renderRPSGeneric(c, [{k:'Pierre',e:'✊',l:'Pierre'},{k:'Feuille',e:'✋',l:'Feuille'},{k:'Ciseaux',e:'✌️',l:'Ciseaux'}], { Pierre:['Ciseaux'], Feuille:['Pierre'], Ciseaux:['Feuille'] });
-        }
-        function renderRPSLS(c) {
-            renderRPSGeneric(c, [{k:'Pierre',e:'✊',l:'Pierre'},{k:'Feuille',e:'✋',l:'Feuille'},{k:'Ciseaux',e:'✌️',l:'Ciseaux'},{k:'Lézard',e:'🦎',l:'Lézard'},{k:'Spock',e:'🖖',l:'Spock'}],
-            { Pierre:['Ciseaux','Lézard'], Feuille:['Pierre','Spock'], Ciseaux:['Feuille','Lézard'], Lézard:['Spock','Feuille'], Spock:['Ciseaux','Pierre'] });
-        }
-
-        // 11. Bataille (Cartes)
-        function renderWar(c) {
-            const box = document.createElement('div');
-            box.className = 'flex flex-col items-center gap-4';
-            const lbl = (card) => card ? `${card.v > 10 ? ['J','Q','K','A'][card.v-11] : card.v}${card.s}` : '?';
-            box.innerHTML = `<div class="flex gap-6 items-center">
-                <div class="w-24 h-36 rounded-xl bg-white border-2 border-flat-primary flex items-center justify-center text-3xl font-extrabold">${gameState.last ? lbl(gameState.last[0]) : '🂠'}</div>
-                <span class="font-extrabold text-flat-muted">VS</span>
-                <div class="w-24 h-36 rounded-xl bg-white border-2 border-flat-success flex items-center justify-center text-3xl font-extrabold">${gameState.last ? lbl(gameState.last[1]) : '🂠'}</div>
-            </div><p class="text-xs font-bold text-flat-muted">Cartes : ${gameState.d0.length} vs ${gameState.d1.length}</p>`;
-            const btn = document.createElement('button');
-            btn.className = 'px-5 py-2.5 rounded-lg bg-flat-primary text-white font-bold text-sm cursor-pointer';
-            btn.textContent = 'Tirer une carte';
-            btn.disabled = gameState.winner !== null;
-            btn.onclick = () => {
-                const c0 = gameState.d0.shift(), c1 = gameState.d1.shift();
-                if (!c0 || !c1) return awardWin(gameState.d0.length ? 0 : 1);
-                gameState.last = [c0, c1];
-                if (c0.v >= c1.v) gameState.d0.push(c0, c1); else gameState.d1.push(c0, c1);
-                if (!gameState.d0.length) return awardWin(1);
-                if (!gameState.d1.length) return awardWin(0);
-                sfxClick(); syncState();
-            };
-            box.appendChild(btn); c.appendChild(box);
-        }
-
-        // 12. Memory
-        function renderMemory(c) {
-            const box = document.createElement('div');
-            box.className = 'flex flex-col items-center gap-3 w-full max-w-[340px]';
-            box.innerHTML = `<p class="text-xs font-extrabold text-flat-muted">Paires : ${gameState.scores[0]} - ${gameState.scores[1]}</p>`;
-            const g = document.createElement('div');
-            g.className = 'grid grid-cols-4 gap-2 w-full';
-            gameState.cards.forEach((card, i) => {
-                const b = document.createElement('button');
-                b.className = `board-square rounded-xl border-2 text-2xl font-bold flex items-center justify-center cursor-pointer ${card.open || card.done ? 'bg-white border-flat-primary' : 'bg-flat-primary border-blue-800 text-white'}`;
-                b.textContent = (card.open || card.done) ? card.v : '?';
-                b.onclick = () => {
-                    if (gameState.winner !== null || card.open || card.done || !canPlay(gameState.turn) || gameState.flipped.length >= 2) return;
-                    card.open = true; gameState.flipped.push(i); sfxClick();
-                    if (gameState.flipped.length === 2) {
-                        const [a, d] = gameState.flipped;
-                        if (gameState.cards[a].v === gameState.cards[d].v) {
-                            gameState.cards[a].done = gameState.cards[d].done = true;
-                            gameState.scores[gameState.turn]++;
-                            gameState.flipped = [];
-                            if (gameState.cards.every(x => x.done)) return awardWin(gameState.scores[0] >= gameState.scores[1] ? 0 : 1);
-                            syncState();
-                        } else {
-                            syncState();
-                            setTimeout(() => {
-                                gameState.cards[a].open = false; gameState.cards[d].open = false;
-                                gameState.flipped = []; gameState.turn = 1 - gameState.turn; syncState();
-                            }, 700);
+        // 2. Échecs
+        const CHESS_ICONS = { K: '♔', Q: '♕', R: '♖', B: '♗', N: '♘', P: '♙', k: '♚', q: '♛', r: '♜', b: '♝', n: '♞', p: '♟' };
+        function renderChess(container) {
+            const grid = document.createElement('div');
+            grid.className = 'grid grid-cols-8 border-2 border-flat-text rounded-lg overflow-hidden w-full max-w-[400px]';
+            for (let r = 0; r < 8; r++) {
+                for (let c = 0; c < 8; c++) {
+                    const v = gameState.board[r][c];
+                    const dark = (r + c) % 2 === 1;
+                    const isSel = gameState.selected && gameState.selected[0] === r && gameState.selected[1] === c;
+                    const cell = document.createElement('button');
+                    cell.type = 'button';
+                    cell.className = `board-square flex items-center justify-center text-2xl sm:text-3xl cursor-pointer ${dark ? 'bg-slate-300' : 'bg-white'} ${isSel ? 'ring-4 ring-inset ring-flat-primary' : ''}`;
+                    cell.textContent = CHESS_ICONS[v] || '';
+                    cell.onclick = () => {
+                        if (gameState.winner !== null) return;
+                        const isWhite = v && v === v.toUpperCase();
+                        const mine = v && (gameState.turn === 0 ? isWhite : !isWhite);
+                        if (mine) {
+                            gameState.selected = [r, c];
+                            return renderActiveGame();
                         }
-                    } else syncState();
-                };
-                g.appendChild(b);
-            });
-            box.appendChild(g); c.appendChild(box);
-        }
-
-        // 13. SOS (6x6)
-        function renderSOS(c) {
-            const top = document.createElement('div');
-            top.className = 'flex gap-2 mb-3 items-center';
-            ['S', 'O'].forEach(l => {
-                const b = document.createElement('button');
-                b.className = `px-4 py-1.5 rounded-lg font-extrabold border-2 cursor-pointer ${gameState.letter === l ? 'bg-flat-primary text-white border-flat-primary' : 'bg-flat-bg border-flat-border'}`;
-                b.textContent = `Jouer ${l}`;
-                b.onclick = () => { gameState.letter = l; renderActiveGame(); };
-                top.appendChild(b);
-            });
-            c.appendChild(top);
-            const g = document.createElement('div');
-            g.className = 'grid grid-cols-6 gap-1 w-full max-w-[300px]';
-            for (let r = 0; r < 6; r++) for (let col = 0; col < 6; col++) {
-                const v = gameState.board[r][col];
-                const btn = document.createElement('button');
-                btn.className = 'board-square bg-flat-bg border-2 border-flat-border rounded-lg text-xl font-extrabold cursor-pointer';
-                btn.textContent = v;
-                btn.onclick = () => {
-                    if (gameState.winner !== null || v || !canPlay(gameState.turn)) return;
-                    gameState.board[r][col] = gameState.letter;
-                    gameState.turn = 1 - gameState.turn;
-                    if (gameState.board.flat().every(Boolean)) return awardWin(gameState.scores[0] >= gameState.scores[1] ? 0 : 1);
-                    sfxClick(); syncState();
-                };
-                g.appendChild(btn);
+                        if (gameState.selected) {
+                            const [sr, sc] = gameState.selected;
+                            const captured = gameState.board[r][c];
+                            gameState.board[r][c] = gameState.board[sr][sc];
+                            gameState.board[sr][sc] = '';
+                            gameState.selected = null;
+                            if (captured === 'k') return finishRound(0);
+                            if (captured === 'K') return finishRound(1);
+                            gameState.turn = 1 - gameState.turn;
+                            commitMove();
+                        }
+                    };
+                    grid.appendChild(cell);
+                }
             }
-            c.appendChild(g);
+            container.appendChild(grid);
         }
 
-        // 14. Mancala / Awalé
-        function renderMancala(c) {
-            const p = gameState.pits;
-            const wrap = document.createElement('div');
-            wrap.className = 'bg-amber-800 p-3 rounded-xl border-2 border-flat-text flex items-center gap-2 text-white';
-            wrap.innerHTML = `<div class="w-12 h-24 rounded-lg bg-amber-900 flex items-center justify-center font-extrabold text-xl">${p[13]}</div>`;
-            const mid = document.createElement('div');
-            mid.className = 'grid grid-cols-6 gap-2';
-            for (let i = 12; i >= 7; i--) mid.appendChild(mkPit(i, 1));
-            for (let i = 0; i <= 5; i++) mid.appendChild(mkPit(i, 0));
-            wrap.appendChild(mid);
-            wrap.innerHTML += `<div class="w-12 h-24 rounded-lg bg-amber-900 flex items-center justify-center font-extrabold text-xl">${p[6]}</div>`;
-            c.appendChild(wrap);
-            function mkPit(idx, owner) {
-                const b = document.createElement('button');
-                b.className = 'w-11 h-11 rounded-full bg-amber-600 border-2 border-amber-900 font-extrabold cursor-pointer hover:bg-amber-500';
-                b.textContent = p[idx];
-                b.onclick = () => {
-                    if (gameState.winner !== null || gameState.turn !== owner || !canPlay(owner) || p[idx] === 0) return;
-                    let seeds = p[idx]; p[idx] = 0; let pos = idx;
-                    while (seeds > 0) { pos = (pos + 1) % 14; p[pos]++; seeds--; }
-                    if (p[6] + p[13] >= 48) return awardWin(p[6] >= p[13] ? 0 : 1);
-                    gameState.turn = 1 - gameState.turn; sfxClick(); syncState();
-                };
-                return b;
-            }
-        }
-
-        // 15. Dots & Boxes (simplifié cliquable)
-        function renderDots(c) {
+        // 3. UNO
+        function renderUno(container) {
+            const colorBg = { R: '#ef4444', B: '#2563eb', G: '#10b981', Y: '#f59e0b', W: '#1f2933' };
+            const t = gameState.turn;
+            const hand = gameState.hands[t];
             const box = document.createElement('div');
-            box.className = 'flex flex-col items-center gap-3';
-            box.innerHTML = `<p class="text-xs font-bold text-flat-muted">Carrés : ${gameState.scores[0]} - ${gameState.scores[1]}</p>`;
-            const g = document.createElement('div');
-            g.className = 'grid grid-cols-4 gap-2 w-64';
-            for (let r = 0; r < 4; r++) for (let col = 0; col < 4; col++) {
-                const owner = gameState.boxes[r][col];
-                const b = document.createElement('button');
-                b.className = `board-square rounded-lg border-2 font-extrabold cursor-pointer ${owner === 0 ? 'bg-blue-200 border-flat-primary' : owner === 1 ? 'bg-emerald-200 border-flat-success' : 'bg-flat-bg border-dashed border-flat-border'}`;
-                b.textContent = owner === 0 ? 'J1' : owner === 1 ? 'J2' : '+';
-                b.onclick = () => {
-                    if (gameState.winner !== null || owner !== null || !canPlay(gameState.turn)) return;
-                    gameState.boxes[r][col] = gameState.turn;
-                    gameState.scores[gameState.turn]++;
-                    if (gameState.scores[0] + gameState.scores[1] === 16) return awardWin(gameState.scores[0] >= gameState.scores[1] ? 0 : 1);
-                    gameState.turn = 1 - gameState.turn; sfxClick(); syncState();
+            box.className = 'flex flex-col items-center gap-4 w-full max-w-lg';
+            box.innerHTML = `
+                <div class="flex items-center gap-5">
+                    <div class="w-20 h-28 rounded-xl border-2 border-flat-text text-white flex items-center justify-center text-3xl font-extrabold" style="background:${colorBg[gameState.activeColor]}">${escapeHtml(gameState.top.v)}</div>
+                    <div class="text-xs font-bold text-flat-muted space-y-1">
+                        <p>${escapeHtml(getPlayerName(0))} : ${gameState.hands[0].length} cartes</p>
+                        <p>${escapeHtml(getPlayerName(1))} : ${gameState.hands[1].length} cartes</p>
+                    </div>
+                </div>
+            `;
+            const drawBtn = document.createElement('button');
+            drawBtn.type = 'button';
+            drawBtn.className = 'px-4 py-2 rounded-lg bg-flat-text hover:bg-slate-800 text-white text-xs font-bold cursor-pointer disabled:opacity-40';
+            drawBtn.textContent = 'Piocher 1 carte';
+            drawBtn.disabled = gameState.winner !== null;
+            drawBtn.onclick = () => {
+                const cols = ['R', 'B', 'G', 'Y'];
+                hand.push({ c: cols[Math.floor(Math.random() * 4)], v: String(Math.floor(Math.random() * 10)) });
+                gameState.turn = 1 - t;
+                commitMove();
+            };
+            box.appendChild(drawBtn);
+
+            const row = document.createElement('div');
+            row.className = 'flex flex-wrap justify-center gap-2';
+            hand.forEach((card, idx) => {
+                const playable = card.c === 'W' || card.c === gameState.activeColor || card.v === gameState.top.v;
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = `w-14 h-20 rounded-xl border-2 border-flat-text text-white font-extrabold text-xl cursor-pointer ${playable ? '' : 'opacity-40'}`;
+                btn.style.background = colorBg[card.c];
+                btn.textContent = card.v;
+                btn.onclick = () => {
+                    if (!playable || gameState.winner !== null) return;
+                    hand.splice(idx, 1);
+                    gameState.top = card;
+                    const cols = ['R', 'B', 'G', 'Y'];
+                    gameState.activeColor = card.c === 'W' ? cols[Math.floor(Math.random() * 4)] : card.c;
+                    if (hand.length === 0) return finishRound(t);
+                    if (card.v === '+2') {
+                        for (let k = 0; k < 2; k++) gameState.hands[1 - t].push({ c: cols[Math.floor(Math.random() * 4)], v: String(Math.floor(Math.random() * 10)) });
+                    }
+                    if (card.v === '+4') {
+                        for (let k = 0; k < 4; k++) gameState.hands[1 - t].push({ c: cols[Math.floor(Math.random() * 4)], v: String(Math.floor(Math.random() * 10)) });
+                    }
+                    if (card.v !== '⊘' && card.v !== '⇄') gameState.turn = 1 - t;
+                    commitMove();
                 };
-                g.appendChild(b);
-            }
-            box.appendChild(g); c.appendChild(box);
+                row.appendChild(btn);
+            });
+            box.appendChild(row);
+            container.appendChild(box);
         }
 
-        // 16. Petits Chevaux / Ludo (Course rapide)
-        function renderLudo(c) {
+        // 4. Petits Chevaux
+        function renderLudo(container) {
             const box = document.createElement('div');
             box.className = 'flex flex-col items-center gap-4 w-full max-w-md';
             [0, 1].forEach(i => {
                 const p = Math.max(0, gameState.pos[i]);
-                box.innerHTML += `<div class="w-full"><div class="flex justify-between text-xs font-bold mb-1"><span>${esc(pName(i))}</span><span>Case ${p}/24</span></div>
-                <div class="w-full h-6 bg-flat-bg border-2 border-flat-border rounded-full overflow-hidden"><div class="h-full ${i===0?'bg-flat-primary':'bg-flat-success'}" style="width:${(p/24)*100}%"></div></div></div>`;
+                box.innerHTML += `
+                    <div class="w-full">
+                        <div class="flex justify-between text-xs font-bold mb-1">
+                            <span>${escapeHtml(getPlayerName(i))}</span>
+                            <span>Case ${p}/24</span>
+                        </div>
+                        <div class="w-full h-6 bg-flat-bg border-2 border-flat-border rounded-lg overflow-hidden">
+                            <div class="h-full ${i === 0 ? 'bg-flat-primary' : 'bg-flat-success'}" style="width:${(p / 24) * 100}%"></div>
+                        </div>
+                    </div>
+                `;
             });
             const btn = document.createElement('button');
-            btn.className = 'px-5 py-2.5 rounded-lg bg-flat-warning text-white font-bold text-sm cursor-pointer';
-            btn.textContent = `🎲 Lancer le dé (dernier : ${gameState.die})`;
-            btn.disabled = gameState.winner !== null || !canPlay(gameState.turn);
+            btn.type = 'button';
+            btn.className = 'px-5 py-2.5 rounded-lg bg-flat-warning hover:bg-amber-600 text-white font-bold text-xs cursor-pointer disabled:opacity-40';
+            btn.textContent = `🎲 Lancer le dé (dernier : ${gameState.lastDie})`;
+            btn.disabled = gameState.winner !== null;
             btn.onclick = () => {
                 const d = 1 + Math.floor(Math.random() * 6);
-                gameState.die = d;
+                gameState.lastDie = d;
                 const t = gameState.turn;
-                if (gameState.pos[t] === -1) { if (d === 6) gameState.pos[t] = 0; }
-                else gameState.pos[t] = Math.min(24, gameState.pos[t] + d);
-                if (gameState.pos[t] === gameState.pos[1 - t] && gameState.pos[t] > 0) gameState.pos[1 - t] = -1;
-                if (gameState.pos[t] >= 24) return awardWin(t);
-                if (d !== 6) gameState.turn = 1 - gameState.turn;
-                sfxClick(); syncState();
+                if (gameState.pos[t] === -1) {
+                    if (d === 6) gameState.pos[t] = 0;
+                } else {
+                    gameState.pos[t] = Math.min(24, gameState.pos[t] + d);
+                }
+                if (gameState.pos[t] === gameState.pos[1 - t] && gameState.pos[t] > 0) {
+                    gameState.pos[1 - t] = -1;
+                }
+                if (gameState.pos[t] >= 24) return finishRound(t);
+                if (d !== 6) gameState.turn = 1 - t;
+                commitMove();
             };
-            box.appendChild(btn); c.appendChild(box);
+            box.appendChild(btn);
+            container.appendChild(box);
         }
 
-        // 17. Bataille Navale (8x8)
-        function renderBattleship(c) {
-            const targetIdx = 1 - gameState.turn;
-            const gridData = gameState.ships[targetIdx];
-            const box = document.createElement('div');
-            box.className = 'flex flex-col items-center gap-2';
-            box.innerHTML = `<p class="text-xs font-bold text-flat-muted">Navires touchés : J1 (${gameState.hits[0]}/8) • J2 (${gameState.hits[1]}/8)</p>`;
-            const g = document.createElement('div');
-            g.className = 'grid grid-cols-8 gap-1 w-full max-w-[320px]';
-            for (let r = 0; r < 8; r++) for (let col = 0; col < 8; col++) {
-                const v = gridData[r][col];
-                const b = document.createElement('button');
-                b.className = `board-square rounded border-2 cursor-pointer ${v===2?'bg-flat-danger border-red-800 text-white':v===3?'bg-slate-300 border-slate-400':'bg-sky-200 border-sky-400 hover:bg-sky-300'}`;
-                b.textContent = v===2?'💥':v===3?'•':'';
-                b.onclick = () => {
-                    if (gameState.winner !== null || !canPlay(gameState.turn) || v >= 2) return;
-                    if (v === 1) { gridData[r][col] = 2; gameState.hits[gameState.turn]++; }
-                    else gridData[r][col] = 3;
-                    if (gameState.hits[gameState.turn] >= 8) return awardWin(gameState.turn);
-                    gameState.turn = 1 - gameState.turn; sfxClick(); syncState();
-                };
-                g.appendChild(b);
+        // 5. Puissance 4
+        function renderConnect4(container) {
+            const wrap = document.createElement('div');
+            wrap.className = 'bg-flat-primary p-3 rounded-xl border-2 border-flat-primaryDark grid grid-cols-7 gap-2 w-full max-w-[420px]';
+            for (let r = 0; r < 6; r++) {
+                for (let c = 0; c < 7; c++) {
+                    const v = gameState.board[r][c];
+                    const cell = document.createElement('button');
+                    cell.type = 'button';
+                    cell.className = `board-square rounded-full border-2 border-flat-primaryDark cursor-pointer ${v === 0 ? 'bg-flat-danger' : v === 1 ? 'bg-flat-warning' : 'bg-white'}`;
+                    cell.onclick = () => {
+                        if (gameState.winner !== null) return;
+                        let targetRow = -1;
+                        for (let rr = 5; rr >= 0; rr--) {
+                            if (gameState.board[rr][c] === null) { targetRow = rr; break; }
+                        }
+                        if (targetRow === -1) return;
+                        gameState.board[targetRow][c] = gameState.turn;
+                        if (checkLine(gameState.board, 6, 7, targetRow, c, gameState.turn, 4)) return finishRound(gameState.turn);
+                        if (gameState.board.every(row => row.every(cellVal => cellVal !== null))) return finishRound('draw');
+                        gameState.turn = 1 - gameState.turn;
+                        commitMove();
+                    };
+                    wrap.appendChild(cell);
+                }
             }
-            box.appendChild(g); c.appendChild(box);
+            container.appendChild(wrap);
         }
 
-        // 18. Mastermind
-        function renderMastermind(c) {
-            const cmap = { R:'#ef4444', B:'#2563eb', G:'#10b981', Y:'#f59e0b', P:'#8b5cf6', O:'#f97316' };
+        // 6. Morpion
+        function renderTTT(container) {
+            const grid = document.createElement('div');
+            grid.className = 'grid grid-cols-3 gap-2.5 w-full max-w-[300px]';
+            gameState.board.forEach((v, idx) => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'board-square bg-flat-bg hover:border-flat-primary border-2 border-flat-border rounded-xl text-4xl font-extrabold flex items-center justify-center cursor-pointer';
+                btn.textContent = v;
+                btn.style.color = v === 'X' ? '#2563eb' : '#ef4444';
+                btn.onclick = () => {
+                    if (gameState.winner !== null || v) return;
+                    gameState.board[idx] = gameState.turn === 0 ? 'X' : 'O';
+                    const wins = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+                    if (wins.some(([a, b, d]) => gameState.board[a] && gameState.board[a] === gameState.board[b] && gameState.board[a] === gameState.board[d])) {
+                        return finishRound(gameState.turn);
+                    }
+                    if (gameState.board.every(Boolean)) return finishRound('draw');
+                    gameState.turn = 1 - gameState.turn;
+                    commitMove();
+                };
+                grid.appendChild(btn);
+            });
+            container.appendChild(grid);
+        }
+
+        // 7. Bataille Navale
+        function renderBattleship(container) {
+            const oppIdx = 1 - gameState.turn;
+            const targetGrid = gameState.fleets[oppIdx];
+            const box = document.createElement('div');
+            box.className = 'flex flex-col items-center gap-3';
+            box.innerHTML = `<p class="text-xs font-bold text-flat-muted">Touchés : ${escapeHtml(getPlayerName(0))} (${gameState.hits[0]}/8) • ${escapeHtml(getPlayerName(1))} (${gameState.hits[1]}/8)</p>`;
+            const grid = document.createElement('div');
+            grid.className = 'grid grid-cols-8 gap-1 w-full max-w-[320px]';
+            for (let r = 0; r < 8; r++) {
+                for (let c = 0; c < 8; c++) {
+                    const v = targetGrid[r][c];
+                    const btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.className = `board-square rounded border-2 cursor-pointer text-xs font-extrabold ${v === 2 ? 'bg-flat-danger border-red-700 text-white' : v === 3 ? 'bg-slate-200 border-slate-400 text-slate-600' : 'bg-sky-100 hover:bg-sky-200 border-sky-400'}`;
+                    btn.textContent = v === 2 ? '💥' : v === 3 ? '•' : '';
+                    btn.onclick = () => {
+                        if (gameState.winner !== null || v >= 2) return;
+                        if (v === 1) {
+                            targetGrid[r][c] = 2;
+                            gameState.hits[gameState.turn] += 1;
+                        } else {
+                            targetGrid[r][c] = 3;
+                        }
+                        if (gameState.hits[gameState.turn] >= 8) return finishRound(gameState.turn);
+                        gameState.turn = 1 - gameState.turn;
+                        commitMove();
+                    };
+                    grid.appendChild(btn);
+                }
+            }
+            box.appendChild(grid);
+            container.appendChild(box);
+        }
+
+        // 8. Othello
+        function renderOthello(container) {
+            const grid = document.createElement('div');
+            grid.className = 'grid grid-cols-8 gap-1 bg-emerald-700 p-2 rounded-xl border-2 border-flat-text w-full max-w-[380px]';
+            for (let r = 0; r < 8; r++) {
+                for (let c = 0; c < 8; c++) {
+                    const v = gameState.board[r][c];
+                    const btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.className = 'board-square bg-emerald-600 hover:bg-emerald-500 rounded flex items-center justify-center cursor-pointer';
+                    if (v === 0) btn.innerHTML = '<span class="w-4/5 h-4/5 rounded-full bg-flat-text"></span>';
+                    if (v === 1) btn.innerHTML = '<span class="w-4/5 h-4/5 rounded-full bg-white border border-slate-400"></span>';
+                    btn.onclick = () => {
+                        if (gameState.winner !== null || v !== null) return;
+                        const flips = [];
+                        [[-1,-1],[-1,0],[-1,1],[0,-1],[0,1],[1,-1],[1,0],[1,1]].forEach(([dr, dc]) => {
+                            let nr = r + dr, nc = c + dc;
+                            const line = [];
+                            while (nr >= 0 && nr < 8 && nc >= 0 && nc < 8 && gameState.board[nr][nc] === 1 - gameState.turn) {
+                                line.push([nr, nc]);
+                                nr += dr; nc += dc;
+                            }
+                            if (line.length && nr >= 0 && nr < 8 && nc >= 0 && nc < 8 && gameState.board[nr][nc] === gameState.turn) {
+                                flips.push(...line);
+                            }
+                        });
+                        if (!flips.length) return;
+                        gameState.board[r][c] = gameState.turn;
+                        flips.forEach(([fr, fc]) => { gameState.board[fr][fc] = gameState.turn; });
+                        if (gameState.board.flat().every(cell => cell !== null)) {
+                            const c0 = gameState.board.flat().filter(x => x === 0).length;
+                            const c1 = gameState.board.flat().filter(x => x === 1).length;
+                            return finishRound(c0 === c1 ? 'draw' : c0 > c1 ? 0 : 1);
+                        }
+                        gameState.turn = 1 - gameState.turn;
+                        commitMove();
+                    };
+                    grid.appendChild(btn);
+                }
+            }
+            container.appendChild(grid);
+        }
+
+        // 9. Gomoku (13x13)
+        function renderGomoku(container) {
+            const grid = document.createElement('div');
+            grid.className = 'grid gap-0.5 bg-amber-700 p-1.5 rounded-lg border-2 border-flat-text w-full max-w-[440px]';
+            grid.style.gridTemplateColumns = 'repeat(13, minmax(0, 1fr))';
+            for (let r = 0; r < 13; r++) {
+                for (let c = 0; c < 13; c++) {
+                    const v = gameState.board[r][c];
+                    const btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.className = 'board-square bg-amber-100 hover:bg-amber-200 flex items-center justify-center cursor-pointer';
+                    if (v === 0) btn.innerHTML = '<span class="w-4/5 h-4/5 rounded-full bg-flat-text"></span>';
+                    if (v === 1) btn.innerHTML = '<span class="w-4/5 h-4/5 rounded-full bg-white border border-slate-500"></span>';
+                    btn.onclick = () => {
+                        if (gameState.winner !== null || v !== null) return;
+                        gameState.board[r][c] = gameState.turn;
+                        if (checkLine(gameState.board, 13, 13, r, c, gameState.turn, 5)) return finishRound(gameState.turn);
+                        gameState.turn = 1 - gameState.turn;
+                        commitMove();
+                    };
+                    grid.appendChild(btn);
+                }
+            }
+            container.appendChild(grid);
+        }
+
+        // 10. Mancala
+        function renderMancala(container) {
+            const pits = gameState.pits;
+            const wrap = document.createElement('div');
+            wrap.className = 'bg-amber-800 p-3 rounded-xl border-2 border-flat-text flex items-center gap-2 text-white';
+            wrap.innerHTML = `<div class="w-12 h-24 rounded-lg bg-amber-950 flex items-center justify-center font-extrabold text-xl">${pits[13]}</div>`;
+            const mid = document.createElement('div');
+            mid.className = 'grid grid-cols-6 gap-2';
+            for (let i = 12; i >= 7; i--) mid.appendChild(makePit(i, 1));
+            for (let i = 0; i <= 5; i++) mid.appendChild(makePit(i, 0));
+            wrap.appendChild(mid);
+            wrap.innerHTML += `<div class="w-12 h-24 rounded-lg bg-amber-950 flex items-center justify-center font-extrabold text-xl">${pits[6]}</div>`;
+            container.appendChild(wrap);
+
+            function makePit(idx, owner) {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'w-11 h-11 rounded-full bg-amber-600 hover:bg-amber-500 border-2 border-amber-950 font-extrabold cursor-pointer';
+                btn.textContent = pits[idx];
+                btn.onclick = () => {
+                    if (gameState.winner !== null || gameState.turn !== owner || pits[idx] === 0) return;
+                    let seeds = pits[idx];
+                    pits[idx] = 0;
+                    let pos = idx;
+                    while (seeds > 0) {
+                        pos = (pos + 1) % 14;
+                        pits[pos] += 1;
+                        seeds--;
+                    }
+                    if (pits[6] + pits[13] >= 48) {
+                        return finishRound(pits[6] === pits[13] ? 'draw' : pits[6] > pits[13] ? 0 : 1);
+                    }
+                    gameState.turn = 1 - gameState.turn;
+                    commitMove();
+                };
+                return btn;
+            }
+        }
+
+        // 11. Pipopipette
+        function renderDots(container) {
+            const box = document.createElement('div');
+            box.className = 'flex flex-col items-center gap-3';
+            box.innerHTML = `<p class="text-xs font-bold text-flat-muted">Carrés fermés : ${escapeHtml(getPlayerName(0))} (${gameState.scores[0]}) - ${escapeHtml(getPlayerName(1))} (${gameState.scores[1]})</p>`;
+            const grid = document.createElement('div');
+            grid.className = 'grid grid-cols-4 gap-2 w-64';
+            for (let r = 0; r < 4; r++) {
+                for (let c = 0; c < 4; c++) {
+                    const owner = gameState.boxes[r][c];
+                    const btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.className = `board-square rounded-lg border-2 font-extrabold text-sm cursor-pointer ${owner === 0 ? 'bg-blue-100 border-flat-primary text-flat-primaryDark' : owner === 1 ? 'bg-emerald-100 border-flat-success text-emerald-800' : 'bg-flat-bg hover:border-flat-primary border-dashed border-flat-border text-flat-muted'}`;
+                    btn.textContent = owner === 0 ? 'J1' : owner === 1 ? 'J2' : 'Fermer';
+                    btn.onclick = () => {
+                        if (gameState.winner !== null || owner !== null) return;
+                        gameState.boxes[r][c] = gameState.turn;
+                        gameState.scores[gameState.turn] += 1;
+                        if (gameState.scores[0] + gameState.scores[1] === 16) {
+                            return finishRound(gameState.scores[0] === gameState.scores[1] ? 'draw' : gameState.scores[0] > gameState.scores[1] ? 0 : 1);
+                        }
+                        gameState.turn = 1 - gameState.turn;
+                        commitMove();
+                    };
+                    grid.appendChild(btn);
+                }
+            }
+            box.appendChild(grid);
+            container.appendChild(box);
+        }
+
+        // 12. Nim
+        function renderNim(container) {
+            const box = document.createElement('div');
+            box.className = 'flex flex-col items-center gap-5';
+            box.innerHTML = `
+                <div class="flex flex-wrap justify-center gap-2 max-w-md">
+                    ${Array.from({ length: gameState.matches }).map(() => '<div class="w-3 h-14 bg-amber-400 rounded-t-full border-t-8 border-flat-danger"></div>').join('')}
+                </div>
+                <p class="font-extrabold text-sm text-flat-text">${gameState.matches} allumettes restantes</p>
+            `;
+            const row = document.createElement('div');
+            row.className = 'flex gap-2';
+            [1, 2, 3].forEach(n => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'px-4 py-2 rounded-lg bg-flat-primary hover:bg-flat-primaryDark text-white font-bold text-xs cursor-pointer disabled:opacity-40';
+                btn.textContent = `Retirer ${n}`;
+                btn.disabled = gameState.winner !== null || n > gameState.matches;
+                btn.onclick = () => {
+                    gameState.matches -= n;
+                    if (gameState.matches <= 0) return finishRound(1 - gameState.turn);
+                    gameState.turn = 1 - gameState.turn;
+                    commitMove();
+                };
+                row.appendChild(btn);
+            });
+            box.appendChild(row);
+            container.appendChild(box);
+        }
+
+        // 13. Mastermind
+        function renderMastermind(container) {
+            const palette = { R: '#ef4444', B: '#2563eb', G: '#10b981', Y: '#f59e0b', P: '#8b5cf6', O: '#f97316' };
             const box = document.createElement('div');
             box.className = 'flex flex-col items-center gap-3 w-full max-w-sm';
             const list = document.createElement('div');
             list.className = 'w-full space-y-1.5 max-h-48 overflow-y-auto flat-scroll';
-            gameState.guesses.forEach(gu => {
-                list.innerHTML += `<div class="flex items-center justify-between bg-flat-bg px-3 py-1.5 rounded-lg border border-flat-border"><div class="flex gap-1.5">${gu.code.map(k => `<span class="w-5 h-5 rounded-full" style="background:${cmap[k]}"></span>`).join('')}</div><span class="text-xs font-bold">✅ ${gu.exact}</span></div>`;
+            gameState.guesses.forEach(g => {
+                list.innerHTML += `
+                    <div class="flex items-center justify-between bg-flat-bg px-3 py-1.5 rounded-lg border-2 border-flat-border">
+                        <div class="flex gap-1.5">${g.code.map(k => `<span class="w-5 h-5 rounded-full border border-flat-text" style="background:${palette[k]}"></span>`).join('')}</div>
+                        <span class="text-xs font-extrabold text-flat-text">Bien placés : ${g.exact}/4</span>
+                    </div>
+                `;
             });
             box.appendChild(list);
-            const inp = document.createElement('input');
-            inp.placeholder = 'Ex: RBGY (R,B,G,Y,P,O)';
-            inp.className = 'w-full px-3 py-2 rounded-lg bg-flat-bg border-2 border-flat-border text-sm font-bold uppercase text-center';
+
+            const input = document.createElement('input');
+            input.type = 'text';
+            input.maxLength = 4;
+            input.placeholder = '4 lettres (R, B, G, Y, P, O)';
+            input.className = 'w-full px-3 py-2 rounded-lg bg-flat-bg border-2 border-flat-border text-sm font-extrabold uppercase text-center text-flat-text focus:outline-none focus:border-flat-primary';
+
             const btn = document.createElement('button');
-            btn.className = 'w-full py-2 rounded-lg bg-flat-primary text-white font-bold text-sm cursor-pointer';
-            btn.textContent = 'Tester la combinaison';
+            btn.type = 'button';
+            btn.className = 'w-full py-2.5 rounded-lg bg-flat-primary hover:bg-flat-primaryDark text-white font-bold text-xs cursor-pointer disabled:opacity-40';
+            btn.textContent = 'Valider la proposition';
+            btn.disabled = gameState.winner !== null;
             btn.onclick = () => {
-                const code = inp.value.toUpperCase().replace(/[^RBGYPO]/g,'').slice(0,4).split('');
-                if (code.length < 4 || gameState.winner !== null) return;
-                const exact = code.filter((k, i) => k === gameState.secret[i]).length;
+                const code = input.value.toUpperCase().replace(/[^RBGYPO]/g, '').slice(0, 4).split('');
+                if (code.length < 4 || gameState.winner !== null) return showToast('Entrez 4 lettres parmi R, B, G, Y, P, O.');
+                const exact = code.filter((ch, i) => ch === gameState.secret[i]).length;
                 gameState.guesses.push({ code, exact });
-                if (exact === 4) return awardWin(gameState.turn);
-                gameState.turn = 1 - gameState.turn; sfxClick(); syncState();
+                if (exact === 4) return finishRound(gameState.turn);
+                gameState.turn = 1 - gameState.turn;
+                commitMove();
             };
-            box.append(inp, btn); c.appendChild(box);
+            box.append(input, btn);
+            container.appendChild(box);
         }
 
-        // 19. Pendu
-        function renderHangman(c) {
-            const disp = gameState.word.split('').map(ch => gameState.used.includes(ch) ? ch : '_').join(' ');
+        // 14. Pendu
+        function renderHangman(container) {
+            const shown = gameState.word.split('').map(ch => gameState.guessed.includes(ch) ? ch : '_').join(' ');
             const box = document.createElement('div');
             box.className = 'flex flex-col items-center gap-4 text-center';
-            box.innerHTML = `<p class="text-3xl font-extrabold tracking-widest">${disp}</p><p class="text-xs font-bold text-flat-danger">Erreurs : ${gameState.wrongs}/6</p>`;
+            box.innerHTML = `
+                <p class="text-3xl font-extrabold tracking-widest text-flat-text">${escapeHtml(shown)}</p>
+                <p class="text-xs font-extrabold text-flat-danger">Erreurs : ${gameState.wrong} / 6</p>
+            `;
             const alpha = document.createElement('div');
-            alpha.className = 'flex flex-wrap justify-center gap-1 max-w-md';
+            alpha.className = 'flex flex-wrap justify-center gap-1.5 max-w-md';
             'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').forEach(ch => {
-                const b = document.createElement('button');
-                b.className = 'w-8 h-8 rounded bg-flat-bg border-2 border-flat-border text-xs font-bold disabled:opacity-30 cursor-pointer';
-                b.textContent = ch;
-                b.disabled = gameState.used.includes(ch) || gameState.winner !== null || !canPlay(gameState.turn);
-                b.onclick = () => {
-                    gameState.used.push(ch);
-                    if (!gameState.word.includes(ch)) gameState.wrongs++;
-                    if (gameState.word.split('').every(x => gameState.used.includes(x))) return awardWin(gameState.turn);
-                    if (gameState.wrongs >= 6) return awardWin(1 - gameState.turn);
-                    gameState.turn = 1 - gameState.turn; sfxClick(); syncState();
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'w-8 h-8 rounded-lg bg-flat-bg hover:border-flat-primary border-2 border-flat-border text-xs font-extrabold text-flat-text cursor-pointer disabled:opacity-30';
+                btn.textContent = ch;
+                btn.disabled = gameState.guessed.includes(ch) || gameState.winner !== null;
+                btn.onclick = () => {
+                    gameState.guessed.push(ch);
+                    if (!gameState.word.includes(ch)) gameState.wrong += 1;
+                    if (gameState.word.split('').every(x => gameState.guessed.includes(x))) return finishRound(gameState.turn);
+                    if (gameState.wrong >= 6) return finishRound(1 - gameState.turn);
+                    gameState.turn = 1 - gameState.turn;
+                    commitMove();
                 };
-                alpha.appendChild(b);
+                alpha.appendChild(btn);
             });
-            box.appendChild(alpha); c.appendChild(box);
+            box.appendChild(alpha);
+            container.appendChild(box);
         }
 
-        // 20. UNO
-        function renderUno(c) {
-            const bg = { R:'#ef4444', B:'#2563eb', G:'#10b981', Y:'#f59e0b', W:'#102a43' };
-            const t = gameState.turn;
-            const hand = gameState.hands[t];
+        // 15 & 18. Pierre-Feuille-Ciseaux & Chifoumi Plus
+        function renderDuelChoice(container, options, beats) {
             const box = document.createElement('div');
-            box.className = 'flex flex-col items-center gap-4 w-full';
-            box.innerHTML = `<div class="flex items-center gap-4">
-                <div class="w-20 h-28 rounded-xl border-4 border-white text-white flex items-center justify-center text-3xl font-extrabold" style="background:${bg[gameState.color]}">${gameState.top.v}</div>
-                <div class="text-xs font-bold text-flat-muted space-y-1">
-                    <p>${esc(pName(0))} : ${gameState.hands[0].length} cartes</p>
-                    <p>${esc(pName(1))} : ${gameState.hands[1].length} cartes</p>
-                </div>
-            </div>`;
-            const drawBtn = document.createElement('button');
-            drawBtn.className = 'px-4 py-1.5 rounded-lg bg-flat-text text-white text-xs font-bold cursor-pointer';
-            drawBtn.textContent = 'Piocher 1 carte';
-            drawBtn.disabled = gameState.winner !== null || !canPlay(t);
-            drawBtn.onclick = () => {
-                const cols = ['R','B','G','Y'];
-                hand.push({ c: cols[Math.floor(Math.random()*4)], v: String(Math.floor(Math.random()*10)) });
-                gameState.turn = 1 - t; sfxClick(); syncState();
-            };
-            box.appendChild(drawBtn);
-            const hr = document.createElement('div');
-            hr.className = 'flex flex-wrap justify-center gap-2';
-            hand.forEach((card, i) => {
-                const ok = card.c === 'W' || card.c === gameState.color || card.v === gameState.top.v;
-                const b = document.createElement('button');
-                b.className = `w-14 h-20 rounded-xl border-2 border-white text-white font-extrabold text-xl cursor-pointer ${ok ? '' : 'opacity-40'}`;
-                b.style.background = bg[card.c];
-                b.textContent = card.v;
-                b.onclick = () => {
-                    if (!ok || gameState.winner !== null || !canPlay(t)) return;
-                    hand.splice(i, 1);
-                    gameState.top = card;
-                    gameState.color = card.c === 'W' ? ['R','B','G','Y'][Math.floor(Math.random()*4)] : card.c;
-                    if (hand.length === 0) return awardWin(t);
-                    if (card.v === '+2') { for (let k=0;k<2;k++) gameState.hands[1-t].push({ c:['R','B','G','Y'][Math.floor(Math.random()*4)], v:String(Math.floor(Math.random()*10)) }); }
-                    if (card.v === '+4') { for (let k=0;k<4;k++) gameState.hands[1-t].push({ c:['R','B','G','Y'][Math.floor(Math.random()*4)], v:String(Math.floor(Math.random()*10)) }); }
-                    if (card.v !== '⊘' && card.v !== '⇄') gameState.turn = 1 - t;
-                    sfxClick(); syncState();
+            box.className = 'flex flex-col items-center gap-4 text-center';
+            const row = document.createElement('div');
+            row.className = 'flex flex-wrap justify-center gap-2';
+            options.forEach(opt => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'px-4 py-3 rounded-xl bg-flat-bg hover:border-flat-primary border-2 border-flat-border text-2xl font-bold cursor-pointer disabled:opacity-40';
+                btn.innerHTML = `${opt.emoji}<span class="block text-xs font-extrabold text-flat-text mt-1">${escapeHtml(opt.label)}</span>`;
+                btn.disabled = gameState.winner !== null;
+                btn.onclick = () => {
+                    const idx = gameState.turn;
+                    gameState.picks[idx] = opt.label;
+                    if (gameState.picks[0] && gameState.picks[1]) {
+                        const [a, b] = gameState.picks;
+                        if (a === b) {
+                            gameState.lastResult = `Égalité (${a} contre ${b})`;
+                        } else if (beats[a].includes(b)) {
+                            gameState.roundWins[0] += 1;
+                            gameState.lastResult = `${getPlayerName(0)} remporte la manche (${a} > ${b})`;
+                        } else {
+                            gameState.roundWins[1] += 1;
+                            gameState.lastResult = `${getPlayerName(1)} remporte la manche (${b} > ${a})`;
+                        }
+                        gameState.picks = [null, null];
+                        gameState.turn = 0;
+                        if (gameState.roundWins[0] >= 3) return finishRound(0);
+                        if (gameState.roundWins[1] >= 3) return finishRound(1);
+                    } else {
+                        gameState.turn = 1 - idx;
+                    }
+                    commitMove();
                 };
-                hr.appendChild(b);
+                row.appendChild(btn);
             });
-            box.appendChild(hr); c.appendChild(box);
+            box.appendChild(row);
+            if (gameState.lastResult) {
+                box.innerHTML += `<p class="text-xs font-extrabold bg-flat-bg px-4 py-2 rounded-lg border-2 border-flat-border text-flat-text">${escapeHtml(gameState.lastResult)}</p>`;
+            }
+            box.innerHTML += `<p class="text-xs font-bold text-flat-muted">Manches (premier à 3) : ${gameState.roundWins[0]} - ${gameState.roundWins[1]}</p>`;
+            container.appendChild(box);
         }
+
+        function renderRPS(container) {
+            renderDuelChoice(
+                container,
+                [{ label: 'Pierre', emoji: '✊' }, { label: 'Feuille', emoji: '✋' }, { label: 'Ciseaux', emoji: '✌️' }],
+                { Pierre: ['Ciseaux'], Feuille: ['Pierre'], Ciseaux: ['Feuille'] }
+            );
+        }
+
+        function renderRPSLS(container) {
+            renderDuelChoice(
+                container,
+                [
+                    { label: 'Pierre', emoji: '✊' },
+                    { label: 'Feuille', emoji: '✋' },
+                    { label: 'Ciseaux', emoji: '✌️' },
+                    { label: 'Lézard', emoji: '🦎' },
+                    { label: 'Spock', emoji: '🖖' }
+                ],
+                {
+                    Pierre: ['Ciseaux', 'Lézard'],
+                    Feuille: ['Pierre', 'Spock'],
+                    Ciseaux: ['Feuille', 'Lézard'],
+                    Lézard: ['Spock', 'Feuille'],
+                    Spock: ['Ciseaux', 'Pierre']
+                }
+            );
+        }
+
+        // 16. Bataille (Cartes)
+        function renderWar(container) {
+            const labelCard = c => !c ? '🂠' : `${c.v > 10 ? ['J', 'Q', 'K', 'A'][c.v - 11] : c.v}${c.suit}`;
+            const box = document.createElement('div');
+            box.className = 'flex flex-col items-center gap-4';
+            box.innerHTML = `
+                <div class="flex items-center gap-6">
+                    <div class="w-24 h-36 rounded-xl bg-flat-bg border-2 border-flat-primary flex items-center justify-center text-3xl font-extrabold text-flat-text">${gameState.lastPair ? labelCard(gameState.lastPair[0]) : '🂠'}</div>
+                    <span class="font-extrabold text-xs text-flat-muted">VS</span>
+                    <div class="w-24 h-36 rounded-xl bg-flat-bg border-2 border-flat-success flex items-center justify-center text-3xl font-extrabold text-flat-text">${gameState.lastPair ? labelCard(gameState.lastPair[1]) : '🂠'}</div>
+                </div>
+                <p class="text-xs font-bold text-flat-muted">Cartes : ${escapeHtml(getPlayerName(0))} (${gameState.p0.length}) • ${escapeHtml(getPlayerName(1))} (${gameState.p1.length})</p>
+            `;
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'px-5 py-2.5 rounded-lg bg-flat-primary hover:bg-flat-primaryDark text-white font-bold text-xs cursor-pointer disabled:opacity-40';
+            btn.textContent = 'Tirer les cartes';
+            btn.disabled = gameState.winner !== null;
+            btn.onclick = () => {
+                const c0 = gameState.p0.shift();
+                const c1 = gameState.p1.shift();
+                if (!c0 || !c1) return finishRound(gameState.p0.length > gameState.p1.length ? 0 : 1);
+                gameState.lastPair = [c0, c1];
+                if (c0.v >= c1.v) gameState.p0.push(c0, c1);
+                else gameState.p1.push(c0, c1);
+                if (!gameState.p0.length) return finishRound(1);
+                if (!gameState.p1.length) return finishRound(0);
+                gameState.turn = 1 - gameState.turn;
+                commitMove();
+            };
+            box.appendChild(btn);
+            container.appendChild(box);
+        }
+
+        // 17. Memory
+        function renderMemory(container) {
+            const box = document.createElement('div');
+            box.className = 'flex flex-col items-center gap-3 w-full max-w-[340px]';
+            box.innerHTML = `<p class="text-xs font-bold text-flat-muted">Paires : ${escapeHtml(getPlayerName(0))} (${gameState.pairs[0]}) - ${escapeHtml(getPlayerName(1))} (${gameState.pairs[1]})</p>`;
+            const grid = document.createElement('div');
+            grid.className = 'grid grid-cols-4 gap-2 w-full';
+            gameState.cards.forEach((card, idx) => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                const revealed = card.open || card.matched;
+                btn.className = `board-square rounded-xl border-2 text-2xl font-extrabold flex items-center justify-center cursor-pointer ${revealed ? 'bg-white border-flat-primary text-flat-text' : 'bg-flat-primary border-flat-primaryDark text-white'}`;
+                btn.textContent = revealed ? card.sym : '?';
+                btn.onclick = () => {
+                    if (gameState.winner !== null || card.open || card.matched || gameState.flipped.length >= 2) return;
+                    card.open = true;
+                    gameState.flipped.push(idx);
+                    if (gameState.flipped.length === 2) {
+                        const [a, b] = gameState.flipped;
+                        if (gameState.cards[a].sym === gameState.cards[b].sym) {
+                            gameState.cards[a].matched = true;
+                            gameState.cards[b].matched = true;
+                            gameState.pairs[gameState.turn] += 1;
+                            gameState.flipped = [];
+                            if (gameState.cards.every(x => x.matched)) {
+                                return finishRound(gameState.pairs[0] === gameState.pairs[1] ? 'draw' : gameState.pairs[0] > gameState.pairs[1] ? 0 : 1);
+                            }
+                            commitMove();
+                        } else {
+                            commitMove();
+                            setTimeout(() => {
+                                if (!gameState || activeGameId !== 'memory') return;
+                                gameState.cards[a].open = false;
+                                gameState.cards[b].open = false;
+                                gameState.flipped = [];
+                                gameState.turn = 1 - gameState.turn;
+                                renderActiveGame();
+                            }, 650);
+                        }
+                    } else {
+                        commitMove();
+                    }
+                };
+                grid.appendChild(btn);
+            });
+            box.appendChild(grid);
+            container.appendChild(box);
+        }
+
+        // 19. Duel de Dés
+        function renderDice(container) {
+            const box = document.createElement('div');
+            box.className = 'flex flex-col items-center gap-4 w-full max-w-sm';
+            box.innerHTML = `
+                <div class="grid grid-cols-2 gap-3 w-full text-center">
+                    <div class="p-3 rounded-lg bg-flat-bg border-2 border-flat-border">
+                        <p class="text-xs font-bold text-flat-muted">${escapeHtml(getPlayerName(0))}</p>
+                        <p class="text-2xl font-extrabold text-flat-primary">${gameState.totals[0]} / 100</p>
+                    </div>
+                    <div class="p-3 rounded-lg bg-flat-bg border-2 border-flat-border">
+                        <p class="text-xs font-bold text-flat-muted">${escapeHtml(getPlayerName(1))}</p>
+                        <p class="text-2xl font-extrabold text-flat-success">${gameState.totals[1]} / 100</p>
+                    </div>
+                </div>
+                <div class="w-20 h-20 rounded-xl bg-flat-bg border-2 border-flat-text flex items-center justify-center text-4xl font-extrabold text-flat-text">${gameState.die}</div>
+                <p class="text-xs font-extrabold text-flat-warning">Points en jeu ce tour : ${gameState.pot}</p>
+            `;
+            const row = document.createElement('div');
+            row.className = 'flex gap-2';
+            const rollBtn = document.createElement('button');
+            rollBtn.type = 'button';
+            rollBtn.className = 'px-4 py-2 rounded-lg bg-flat-primary hover:bg-flat-primaryDark text-white font-bold text-xs cursor-pointer disabled:opacity-40';
+            rollBtn.textContent = '🎲 Lancer';
+            rollBtn.disabled = gameState.winner !== null;
+            rollBtn.onclick = () => {
+                const d = 1 + Math.floor(Math.random() * 6);
+                gameState.die = d;
+                if (d === 1) {
+                    gameState.pot = 0;
+                    gameState.turn = 1 - gameState.turn;
+                } else {
+                    gameState.pot += d;
+                }
+                commitMove();
+            };
+
+            const holdBtn = document.createElement('button');
+            holdBtn.type = 'button';
+            holdBtn.className = 'px-4 py-2 rounded-lg bg-flat-success hover:bg-emerald-600 text-white font-bold text-xs cursor-pointer disabled:opacity-40';
+            holdBtn.textContent = '✋ Garder';
+            holdBtn.disabled = gameState.winner !== null || gameState.pot === 0;
+            holdBtn.onclick = () => {
+                gameState.totals[gameState.turn] += gameState.pot;
+                gameState.pot = 0;
+                if (gameState.totals[gameState.turn] >= 100) return finishRound(gameState.turn);
+                gameState.turn = 1 - gameState.turn;
+                commitMove();
+            };
+            row.append(rollBtn, holdBtn);
+            box.appendChild(row);
+            container.appendChild(box);
+        }
+
+        // 20. SOS
+        function renderSOS(container) {
+            const top = document.createElement('div');
+            top.className = 'flex items-center gap-2 mb-3';
+            ['S', 'O'].forEach(ch => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = `px-4 py-1.5 rounded-lg text-xs font-extrabold border-2 cursor-pointer ${gameState.letter === ch ? 'bg-flat-primary text-white border-flat-primary' : 'bg-flat-bg text-flat-text border-flat-border'}`;
+                btn.textContent = `Lettre ${ch}`;
+                btn.onclick = () => {
+                    gameState.letter = ch;
+                    renderActiveGame();
+                };
+                top.appendChild(btn);
+            });
+            container.appendChild(top);
+
+            const grid = document.createElement('div');
+            grid.className = 'grid grid-cols-6 gap-1.5 w-full max-w-[300px]';
+            for (let r = 0; r < 6; r++) {
+                for (let c = 0; c < 6; c++) {
+                    const v = gameState.board[r][c];
+                    const btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.className = 'board-square bg-flat-bg hover:border-flat-primary border-2 border-flat-border rounded-lg text-lg font-extrabold text-flat-text cursor-pointer';
+                    btn.textContent = v;
+                    btn.onclick = () => {
+                        if (gameState.winner !== null || v) return;
+                        gameState.board[r][c] = gameState.letter;
+                        const dirs = [[0, 1], [1, 0], [1, 1], [1, -1]];
+                        let scored = false;
+                        dirs.forEach(([dr, dc]) => {
+                            for (let s = -2; s <= 0; s++) {
+                                const r0 = r + s * dr, c0 = c + s * dc;
+                                const r1 = r + (s + 1) * dr, c1 = c + (s + 1) * dc;
+                                const r2 = r + (s + 2) * dr, c2 = c + (s + 2) * dc;
+                                if (r0 >= 0 && r0 < 6 && c0 >= 0 && c0 < 6 && r2 >= 0 && r2 < 6 && c2 >= 0 && c2 < 6) {
+                                    if (gameState.board[r0][c0] === 'S' && gameState.board[r1][c1] === 'O' && gameState.board[r2][c2] === 'S') {
+                                        gameState.points[gameState.turn] += 1;
+                                        scored = true;
+                                    }
+                                }
+                            }
+                        });
+                        if (gameState.board.flat().every(Boolean)) {
+                            return finishRound(gameState.points[0] === gameState.points[1] ? 'draw' : gameState.points[0] > gameState.points[1] ? 0 : 1);
+                        }
+                        if (!scored) gameState.turn = 1 - gameState.turn;
+                        commitMove();
+                    };
+                    grid.appendChild(btn);
+                }
+            }
+            container.appendChild(grid);
+        }
+
+        /* =============================================================
+           6. ÉVÉNEMENTS GLOBAUX & INITIALISATION IMMÉDIATE
+        ============================================================= */
+        document.getElementById('modeLocalBtn').onclick = () => {
+            playMode = 'local';
+            updateModeUI();
+            showToast('Mode 2 Joueurs (Même écran) activé.');
+        };
+
+        document.getElementById('modeCodeBtn').onclick = () => {
+            playMode = 'code';
+            updateModeUI();
+            if (activeGameId && gameState) generateShareCode();
+            showToast('Mode Code / Échange de coup activé.');
+        };
+
+        document.getElementById('toggleCodeInGameBtn').onclick = () => {
+            playMode = 'code';
+            updateModeUI();
+            generateShareCode();
+            document.getElementById('codeExchangePanel').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        };
+
+        document.getElementById('hideCodePanelBtn').onclick = () => {
+            document.getElementById('codeExchangePanel').classList.add('hidden');
+        };
+
+        document.getElementById('generateCodeBtn').onclick = generateShareCode;
+        document.getElementById('copyStateCodeBtn').onclick = () => {
+            const val = document.getElementById('exportCodeArea').value;
+            copyToClipboard(val, 'Code de partie copié !');
+        };
+        document.getElementById('applyCodeBtn').onclick = applyImportedCode;
+
+        document.getElementById('soundToggleBtn').onclick = () => {
+            soundEnabled = !soundEnabled;
+            document.getElementById('soundIcon').className = soundEnabled ? 'fa-solid fa-volume-high' : 'fa-solid fa-volume-xmark';
+            showToast(soundEnabled ? 'Sons activés.' : 'Sons coupés.');
+        };
+
+        document.getElementById('gameSearchInput').oninput = renderCatalog;
+        document.getElementById('openCatalogHeaderBtn').onclick = showCatalogView;
+        document.getElementById('backCatalogBtn').onclick = showCatalogView;
+
+        document.getElementById('newRoundBtn').onclick = () => {
+            if (!activeGameId) return;
+            startGame(activeGameId);
+        };
+
+        document.getElementById('p1NameInput').oninput = updateScoreboard;
+        document.getElementById('p2NameInput').oninput = updateScoreboard;
+
+        document.getElementById('noteForm').onsubmit = (e) => {
+            e.preventDefault();
+            const inp = document.getElementById('noteInput');
+            const txt = inp.value.trim();
+            if (!txt) return;
+            inp.value = '';
+            const author = getPlayerName(gameState ? gameState.turn : 0);
+            addNote(author, txt, false);
+        };
+
+        // Lancement immédiat sans aucun délai réseau
+        updateModeUI();
+        renderCatalog();
     </script>
 </body>
 </html>
